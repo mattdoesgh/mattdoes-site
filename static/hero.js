@@ -296,7 +296,10 @@
     var p = 0;
     var shown = cur;
     if (mode === 'summon') {
-      p = Math.min(1, (now - summonAt) / SUMMON);
+      /* A frame's timestamp is when the frame began, which can be before the
+         keypress or click that started the summoning. Below zero, the surge
+         turns negative and the field indexes past the start of the ramp. */
+      p = Math.min(1, Math.max(0, (now - summonAt) / SUMMON));
       if (p >= 1) {
         mode = 'rest';
         if (onDone) { var done = onDone; onDone = null; done(); }
