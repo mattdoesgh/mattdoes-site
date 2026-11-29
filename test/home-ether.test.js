@@ -44,6 +44,33 @@ test('the water line fraction matches the token', () => {
   assert.match(src, new RegExp(`var LINE = ${line};`));
 });
 
+test('the spell line reads as a terminal line on a phone', () => {
+  const html = renderHome({ siteUrl: 'https://mattdoes.online', assets, watches: [], tracks: [] }).replace(/<script[^>]*><\/script>/g, '');
+  const { window } = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
+  const noop = () => {};
+  window.HTMLCanvasElement.prototype.getContext = () => ({
+    setTransform: noop, clearRect: noop, translate: noop, scale: noop, save: noop, restore: noop,
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, fillText: noop,
+    measureText: () => ({ width: 7, actualBoundingBoxAscent: 5 }),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  });
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  window.requestAnimationFrame = () => 1;
+  window.eval(fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8'));
+  const input = window.document.querySelector('.spell input');
+  assert.ok(input);
+  assert.equal(input.getAttribute('autocorrect'), 'off');
+  assert.equal(input.getAttribute('autocapitalize'), 'off');
+  assert.equal(input.getAttribute('autocomplete'), 'off');
+  assert.equal(input.spellcheck, false);
+  assert.equal(window.document.querySelector('.spell .spell-sign')?.textContent, '>\u00a0');
+  const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.css'), 'utf8');
+  assert.doesNotMatch(css, /\.spell:focus-within\s*\{[^}]*outline:\s*var\(--outline-focus\)/);
+  const tokens = fs.readFileSync(path.join(REPO_ROOT, 'site', 'tokens.css'), 'utf8');
+  const floor = Number(tokens.match(/--type-prompt:\s*clamp\(([\d.]+)rem/)[1]);
+  assert.ok(floor >= 1, 'iOS Safari zooms into a field under 16px');
+});
+
 function ward() {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8');
   const from = src.indexOf('  /* The ward.');
