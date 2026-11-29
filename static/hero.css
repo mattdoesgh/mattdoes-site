@@ -244,19 +244,29 @@
   font: inherit;
 }
 
+/* A terminal line, not a field: no box. Focus turns the prompt mark pink and
+   hands the blink from the placeholder to the caret. iOS Safari zooms into a
+   field under 16px, so --type-prompt never drops below 1rem. */
 .hero .spell input:focus,
 .hero .spell input:focus-visible {
   outline: var(--outline-none);
 }
 
-.hero .spell:focus-within {
-  outline: var(--outline-focus);
-  outline-offset: var(--outline-offset);
+.hero .spell-sign {
+  white-space: pre;
+}
+
+.hero .spell:focus-within .spell-sign {
+  color: var(--pink);
 }
 
 .hero .spell input::placeholder {
   color: var(--pink);
   opacity: 1;
+}
+
+.hero .spell input:focus::placeholder {
+  color: transparent;
 }
 
 .hero .spell-out {

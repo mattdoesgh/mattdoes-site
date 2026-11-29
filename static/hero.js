@@ -530,7 +530,8 @@
   label.className = 'spell';
   var caret = document.createElement('span');
   caret.setAttribute('aria-hidden', 'true');
-  caret.textContent = '> ';
+  caret.className = 'spell-sign';
+  caret.textContent = '>\u00a0';
   var input = document.createElement('input');
   input.type = 'text';
   input.maxLength = 24;
@@ -538,6 +539,7 @@
   input.spellcheck = false;
   input.autocomplete = 'off';
   input.setAttribute('autocapitalize', 'off');
+  input.setAttribute('autocorrect', 'off');
   input.setAttribute('enterkeyhint', 'go');
   input.setAttribute('aria-label', 'invoke');
   label.appendChild(caret);

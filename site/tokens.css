@@ -71,7 +71,7 @@
   /* A song title in the ether: mono is wider than Anton, so it steps down. */
   --type-ether-title: clamp(1.1rem, 0.9rem + 1vw, 1.6rem);
   /* The prompt under the ether. */
-  --type-prompt: clamp(0.9rem, 0.82rem + 0.33vw, 1.1rem);
+  --type-prompt: clamp(1rem, 0.82rem + 0.33vw, 1.1rem);
   --type-prize: clamp(1.6rem, 4vw, 2.4rem);
   --type-verb-phone: clamp(3.25rem, calc((100vw - 3rem) / 4.5), 14rem);
   --type-contact-heading: clamp(1.8rem, 4vw, 2.4rem);
