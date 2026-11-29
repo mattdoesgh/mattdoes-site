@@ -70,3 +70,39 @@ test('a refused word never reaches the scene', () => {
   assert.match(src, /if \(cursed\(word\)\)/);
   assert.match(src, /r\.refused = true;/);
 });
+
+test('a summoning draws only single glyphs, even on a frame stamped before the keypress', () => {
+  const html = renderHome({ siteUrl: 'https://mattdoes.online', assets, watches: [], tracks: [] }).replace(/<script[^>]*><\/script>/g, '');
+  const { window } = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
+  const drawn = [];
+  window.HTMLCanvasElement.prototype.getContext = function () {
+    const el = this;
+    const noop = () => {};
+    return {
+      setTransform: noop, clearRect: noop, translate: noop, scale: noop, save: noop, restore: noop,
+      beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop,
+      measureText: () => ({ width: 7, actualBoundingBoxAscent: 5 }),
+      getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      fillText(ch) { if (el.classList.contains('hero-water')) drawn.push(ch); },
+    };
+  };
+  window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ width: 390, height: 844, top: 0, left: 0, bottom: 844, right: 390 });
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  let clock = 1000;
+  window.performance.now = () => clock;
+  let pending = null;
+  window.requestAnimationFrame = (cb) => { pending = cb; return 1; };
+  window.eval(fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8'));
+  const step = (stamp) => { const cb = pending; pending = null; cb(stamp); };
+  step(1100);
+  const input = window.document.querySelector('.spell input');
+  for (const word of ['online', 'second']) {
+    clock += 3000;
+    input.value = word;
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    step(clock - 300);
+    for (let k = 1; k <= 50; k += 1) step(clock + k * 40);
+  }
+  assert.ok(drawn.length > 1000);
+  assert.deepEqual(drawn.filter((ch) => typeof ch !== 'string' || ch.length !== 1), []);
+});
