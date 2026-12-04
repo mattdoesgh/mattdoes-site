@@ -22,5 +22,4 @@ npm run deploy:workers
 
 ## workers
 
-- `mattdoes-csp-report` — `/api/csp-report`
 - `mattdoes-rebuild` — no route. A six-hour cron POSTs the Pages deploy hook.
