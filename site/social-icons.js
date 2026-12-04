@@ -16,6 +16,6 @@ const PATHS = {
  */
 export function socialIcon(label) {
   const path = PATHS[label];
-  if (!path) throw new Error(`social registry: missing icon "${label}"`);
+  if (!path) throw new Error(`social registry: missing icon "${label}"; add a 24×24 monochrome path for it to PATHS in site/social-icons.js (tk is a lettermark, which is fine when a brand has no mark)`);
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 }
