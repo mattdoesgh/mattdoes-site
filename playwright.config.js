@@ -14,16 +14,6 @@ export default defineConfig({
   retries: 0,
   reporter: 'line',
   outputDir: 'test/visual/test-results',
-  snapshotPathTemplate: '{testDir}/baselines/{arg}{ext}',
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.002,
-      threshold: 0.2,
-      animations: 'disabled',
-      caret: 'hide',
-      scale: 'css',
-    },
-  },
   use: {
     baseURL: 'http://127.0.0.1:4173',
     deviceScaleFactor: 1,

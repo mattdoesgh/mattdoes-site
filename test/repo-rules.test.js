@@ -54,7 +54,7 @@ test('wrangler runs from the lockfile binary, never npx', () => {
   assert.deepEqual(wranglerViolations(trackedFiles()), []);
 });
 
-test('npm run check runs every gate CI runs except the screenshots', () => {
+test('npm run check runs every gate CI runs except the browser tests', () => {
   const check = pkg.scripts.check;
   for (const gate of ['typecheck', 'build:offline', 'lint', 'check:assets', 'check:tokens', 'test:all']) {
     assert.match(check, new RegExp(`npm run ${gate.replace(':', '\\:')}( |$|&)`), gate);

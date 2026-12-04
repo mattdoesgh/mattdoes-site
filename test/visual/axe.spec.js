@@ -1,6 +1,6 @@
 // axe-core in a real browser, so contrast and target size are laid out.
-// Serious and critical WCAG A/AA failures fail the run. The same Chromium
-// the screenshot job already installs runs this, so CI does not add a runner.
+// Serious and critical WCAG A/AA failures fail the run. It runs in the
+// browser tests job beside the layout checks, so CI does not add a runner.
 
 import { test, expect } from 'playwright/test';
 import AxeBuilder from '@axe-core/playwright';
