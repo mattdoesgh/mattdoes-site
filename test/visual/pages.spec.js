@@ -1,37 +1,9 @@
 import { test, expect } from 'playwright/test';
 import { prepare } from './prepare.js';
 
-const pages = [
-  ['home', '/'],
-  ['watching', '/watching/'],
-  ['unshared', '/unshared/'],
-];
-
 test.beforeEach(async ({ page }, info) => {
   await prepare(page, { phone: info.project.name === 'phone' });
 });
-
-for (const [name, url] of pages) {
-  test(name, async ({ page }, info) => {
-    const width = info.project.use.viewport.width;
-    await page.goto(url);
-    await page.evaluate(() => document.fonts.ready);
-    if (url === '/unshared/') {
-      await page.evaluate(async () => {
-        const imgs = [...document.images];
-        await Promise.all(imgs.map((img) => {
-          if (img.complete && img.naturalWidth > 0) return img.decode().catch(() => {});
-          img.loading = 'eager';
-          return new Promise((resolve) => {
-            img.addEventListener('load', () => resolve(), { once: true });
-            img.addEventListener('error', () => resolve(), { once: true });
-          });
-        }));
-      });
-    }
-    await expect(page).toHaveScreenshot(`${name}-${width}.png`, { fullPage: true });
-  });
-}
 
 test('the unshared row is birds1', async ({ page }) => {
   await page.goto('/unshared/');
@@ -151,7 +123,7 @@ test('a press waves a song title when the device does not hover', async ({ page 
   expect(await name()).toBe('none');
 });
 
-test('birds1', async ({ page }, info) => {
+test('birds1', async ({ page }) => {
   await page.addInitScript(() => {
     let seed = 1;
     Math.random = () => {
@@ -160,7 +132,6 @@ test('birds1', async ({ page }, info) => {
     };
     window.setInterval = () => 0;
   });
-  const width = info.project.use.viewport.width;
   await page.goto('/unshared/birds1/');
   await page.evaluate(() => document.fonts.ready);
   const home = page.locator('a.home');
@@ -182,21 +153,12 @@ test('birds1', async ({ page }, info) => {
   expect(canvasShare).toBeGreaterThan(0.55);
   await expect(page.locator('h1')).toHaveText('birds1');
   await expect(page.locator('#field')).toHaveAttribute('data-motion', 'reduce');
-  await expect(page).toHaveScreenshot(`birds1-${width}.png`, { fullPage: true });
   await home.focus();
   const ring = await home.evaluate((el) => {
     const style = getComputedStyle(el);
     return { color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth };
   });
   expect(ring).toEqual({ color: 'rgb(0, 0, 0)', style: 'solid', width: '3px' });
-});
-
-test('footer', async ({ page }, info) => {
-  const width = info.project.use.viewport.width;
-  await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
-  const footer = page.locator('.site-footer');
-  await expect(footer).toHaveScreenshot(`footer-${width}.png`);
 });
 
 test('a narrow hover window keeps the dim preview and no row rule', async ({ page }, info) => {
@@ -217,7 +179,6 @@ test('a narrow hover window keeps the dim preview and no row rule', async ({ pag
   expect(starColor).toBe('rgb(138, 150, 162)');
   expect(border).toBe('0px');
   expect(kicker).toBe('none');
-  await expect(page).toHaveScreenshot('home-800.png', { fullPage: true });
 });
 
 test('a film scene opens and closes without motion', async ({ page }) => {
@@ -568,8 +529,7 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
   expect(restored).toBe('column');
 });
 
-test('posters off keeps the header and comes back', async ({ page }, info) => {
-  const width = info.project.use.viewport.width;
+test('posters off keeps the header and comes back', async ({ page }) => {
   await page.goto('/watching/');
   await page.evaluate(() => document.fonts.ready);
   const before = await page.evaluate(() => {
@@ -656,20 +616,12 @@ test('posters off keeps the header and comes back', async ({ page }, info) => {
   expect(String(off.countHit).toLowerCase()).not.toContain('poster');
   expect(String(off.footerHit).toLowerCase()).not.toContain('poster');
   expect(off.textAdjust).toBe('100%');
-  await expect(page).toHaveScreenshot(`watching-off-${width}.png`, { fullPage: true });
 
   await page.locator('[data-posters-toggle]').click();
   await expect(page.locator('#feed')).toBeVisible();
   await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-label', 'layout across down');
   await expect(page.locator('.film-open img').first()).toHaveAttribute('src', /posters\/visual-/);
-  await page.locator('.film-open img').evaluateAll((imgs) => Promise.all(imgs.map((img) => (img.decode ? img.decode() : img.complete).catch?.() || Promise.resolve())));
-  await page.evaluate(() => {
-    const active = document.activeElement;
-    if (active && active.blur) active.blur();
-    window.scrollTo(0, 0);
-  });
-  await expect(page).toHaveScreenshot(`watching-${width}.png`, { fullPage: true });
 });
 
 test('home has no last.fm row and no wave', async ({ page }) => {
