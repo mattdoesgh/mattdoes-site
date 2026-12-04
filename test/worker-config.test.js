@@ -26,11 +26,8 @@ function source(worker) {
     .join('\n');
 }
 
-test('deployed bindings stay declared', () => {
+test('csp-report keeps its rate-limit binding and a wildcard route if it reads the query', () => {
   assert.match(toml('csp-report'), /name\s*=\s*"CSP_RL"/);
-});
-
-test('a worker that reads the query string uses a wildcard route', () => {
   for (const worker of ['csp-report']) {
     const routes = patterns(toml(worker));
     assert.ok(routes.length > 0, `${worker} has no route`);

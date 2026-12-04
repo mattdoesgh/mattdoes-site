@@ -343,7 +343,7 @@ test('posters on promotes data-src and posters off does not fetch', () => {
   assert.match(off.win.document.querySelector('.meta')?.textContent || '', /★/);
 });
 
-test('a wheel below the overscroll threshold does not switch and one above does', () => {
+test('a wheel below the overscroll threshold does not switch and one above does, in pixels or lines', () => {
   const page = scrolledDom();
   const under = page.wheel(400, 5000);
   assert.equal(under.defaultPrevented, false);
@@ -359,6 +359,12 @@ test('a wheel below the overscroll threshold does not switch and one above does'
   assert.equal(page.win.document.querySelector('.layout-live').textContent, 'layout down');
   assert.equal(page.root.hasAttribute('data-pull'), false);
   assert.equal(page.root.scrollTop, 340);
+
+  const lines = scrolledDom();
+  lines.wheel(29, 8000, 1);
+  assert.equal(lines.root.hasAttribute('data-poster-axis'), false, 'line-mode wheels use the same pixel threshold');
+  lines.wheel(30, 8200, 1);
+  assert.equal(lines.root.getAttribute('data-poster-axis'), 'down');
 });
 
 test('a slow wheel and a flick that started above the bottom do not switch', () => {
@@ -381,15 +387,7 @@ test('a slow wheel and a flick that started above the bottom do not switch', () 
   assert.equal(flick.win.localStorage.getItem('mattdoes-poster-axis'), 'down');
 });
 
-test('a line-mode wheel uses the same pixel threshold', () => {
-  const page = scrolledDom();
-  page.wheel(29, 8000, 1);
-  assert.equal(page.root.hasAttribute('data-poster-axis'), false);
-  page.wheel(30, 8200, 1);
-  assert.equal(page.root.getAttribute('data-poster-axis'), 'down');
-});
-
-test('a touch pull below 100px does not switch and one past it does', () => {
+test('a touch pull below 100px or one that starts above the bottom does not switch; one past it does', () => {
   const under = scrolledDom();
   const start = under.touch('touchstart', 400);
   assert.equal(start.defaultPrevented, false);
@@ -408,17 +406,15 @@ test('a touch pull below 100px does not switch and one past it does', () => {
   assert.equal(over.win.localStorage.getItem('mattdoes-poster-axis'), 'down');
   assert.equal(over.win.document.querySelector('.layout-live').textContent, 'layout down');
   assert.equal(over.root.scrollTop, 340);
-});
 
-test('a touch that starts above the bottom does not switch', () => {
-  const page = scrolledDom();
-  page.metrics.scrollY = 200;
-  page.touch('touchstart', 500);
-  page.metrics.scrollY = 1400;
-  page.touch('touchmove', 200);
-  page.touch('touchend');
-  assert.equal(page.root.hasAttribute('data-poster-axis'), false);
-  assert.equal(page.win.localStorage.getItem('mattdoes-poster-axis'), null);
+  const early = scrolledDom();
+  early.metrics.scrollY = 200;
+  early.touch('touchstart', 500);
+  early.metrics.scrollY = 1400;
+  early.touch('touchmove', 200);
+  early.touch('touchend');
+  assert.equal(early.root.hasAttribute('data-poster-axis'), false, 'a touch that starts above the bottom does not switch');
+  assert.equal(early.win.localStorage.getItem('mattdoes-poster-axis'), null);
 });
 
 test('overscroll does nothing while posters are off, already down, or the page does not scroll', () => {

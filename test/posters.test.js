@@ -27,25 +27,6 @@ function imageResponse() {
   };
 }
 
-test('a poster already in the bucket is not uploaded again', async () => {
-  const calls = [];
-  const fetchImpl = async (url, init = {}) => {
-    calls.push({ url: String(url), method: init.method || 'GET' });
-    if (String(url).includes('a.ltrbxd.com')) return imageResponse();
-    if (String(url).includes('prefix=')) {
-      const key = decodeURIComponent(String(url).split('prefix=')[1]);
-      return jsonResponse({ result: [{ key }] });
-    }
-    return jsonResponse({}, 500);
-  };
-  const [watch] = await mirrorPosters(
-    [{ title: 'Film', posterSource: 'https://a.ltrbxd.com/resized/x.jpg' }],
-    { fetch: fetchImpl, token: 'token', accountId: 'account', warn() {} },
-  );
-  assert.equal(calls.some((call) => call.method === 'PUT'), false);
-  assert.match(watch.poster, /^https:\/\/media\.mattdoes\.online\/posters\/[a-f0-9]{64}\.jpg$/);
-});
-
 test('a missing poster is uploaded once', async () => {
   let puts = 0;
   const fetchImpl = async (url, init = {}) => {

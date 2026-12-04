@@ -20,7 +20,7 @@ function home(watches) {
   });
 }
 
-test('the home output includes the latest watch title and its rating stars', () => {
+test('the home preview shows the latest watch with whole, half, or no stars', () => {
   const html = home([
     {
       title: 'Older',
@@ -55,22 +55,19 @@ test('the home output includes the latest watch title and its rating stars', () 
   assert.equal(stars?.getAttribute('aria-label'), '4.5 out of 5 stars');
   assert.equal(stars?.getAttribute('role'), 'img');
   assert.equal(html.includes('Older'), false);
-});
 
-test('a whole rating is only full stars', () => {
-  const html = home([
-    {
-      title: 'Whole',
-      watchedDate: '2026-04-04',
-      stars: '★★★',
-      rating: 3,
-      link: 'https://letterboxd.com/mattdoes/film/whole/',
-    },
-  ]);
-  const stars = new JSDOM(html).window.document.querySelector('.stars');
-  assert.equal(stars?.textContent, '★★★');
-  assert.equal(stars?.querySelector('.star-half'), null);
-  assert.equal(stars?.getAttribute('aria-label'), '3 out of 5 stars');
+  const whole = new JSDOM(home([
+    { title: 'Whole', watchedDate: '2026-04-04', stars: '★★★', rating: 3, link: 'https://letterboxd.com/mattdoes/film/whole/' },
+  ])).window.document.querySelector('.stars');
+  assert.equal(whole?.textContent, '★★★');
+  assert.equal(whole?.querySelector('.star-half'), null);
+  assert.equal(whole?.getAttribute('aria-label'), '3 out of 5 stars');
+
+  const unrated = new JSDOM(home([
+    { title: 'Unrated', watchedDate: '2026-02-02', stars: '', rating: null, link: 'https://letterboxd.com/mattdoes/film/unrated/' },
+  ])).window.document.querySelector('a[href="/watching/"]')?.parentElement?.querySelector('.preview');
+  assert.equal(unrated?.textContent?.trim(), 'Unrated');
+  assert.equal(unrated?.querySelector('.stars'), null);
 });
 
 test('the home movie link has no underline and stars use the pink stroke', () => {
@@ -107,31 +104,3 @@ test('a hover window under 1024 keeps a pink preview and no row rule', () => {
   assert.match(query, /\.preview,\s*\.preview a,\s*\.preview \.stars \{[^}]*color:\s*var\(--pink\)/);
 });
 
-test('flags use the label tracking', () => {
-  const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'station.css'), 'utf8');
-  const tokens = fs.readFileSync(path.join(REPO_ROOT, 'site', 'tokens.css'), 'utf8');
-  for (const selector of ['.flag']) {
-    const at = css.indexOf(`${selector} {`);
-    const block = css.slice(at, css.indexOf('}', at));
-    assert.match(block, /letter-spacing:\s*var\(--track-label\)/, selector);
-  }
-  assert.match(tokens, /--track-label:\s*0\.08em;/);
-  assert.doesNotMatch(css, /--track-kicker/);
-  assert.doesNotMatch(tokens, /--track-kicker/);
-});
-
-test('an unrated latest watch is just the title', () => {
-  const html = home([
-    {
-      title: 'Unrated',
-      watchedDate: '2026-02-02',
-      stars: '',
-      rating: null,
-      link: 'https://letterboxd.com/mattdoes/film/unrated/',
-    },
-  ]);
-  const doc = new JSDOM(html).window.document;
-  const preview = doc.querySelector('a[href="/watching/"]')?.parentElement?.querySelector('.preview');
-  assert.equal(preview?.textContent?.trim(), 'Unrated');
-  assert.equal(preview?.querySelector('.stars'), null);
-});

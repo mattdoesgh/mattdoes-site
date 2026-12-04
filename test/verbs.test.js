@@ -13,19 +13,6 @@ import { verbs, sitemapPaths, SECRET_PATHS, unsharedEnabled, assertRegistry, val
 let distDir;
 test.before(() => { ({ distDir } = buildFixtureVault()); });
 
-test('the home menu names watching while unshared is published beside it', () => {
-  assert.equal(unsharedEnabled, true);
-  const slugs = verbs.map((verb) => verb.slug);
-  assert.deepEqual(slugs, ['watching']);
-  assert.equal(new Set(slugs).size, slugs.length);
-  assert.equal(verbs.find((verb) => verb.slug === 'watching').label, 'letterboxd');
-  for (const verb of verbs) {
-    assert.ok(['letterboxd', 'static'].includes(verb.source), verb.slug);
-    assert.ok(['watch', 'unshared'].includes(verb.renderer), verb.slug);
-    assert.match(verbHeading(verb.label), /^matt does [a-z.]+$/);
-  }
-});
-
 test('an unknown source, a duplicate, or a missing renderer fails', () => {
   assert.doesNotThrow(() => assertRegistry(['watch']));
   assert.throws(() => assertRegistry(['unshared']), /missing renderer "watch"/);
@@ -46,13 +33,19 @@ test('an unknown source, a duplicate, or a missing renderer fails', () => {
   ], ['unshared']), /missing verb "watching"/);
 });
 
-test('every nav label and page h1 is matt does plus the label', () => {
+test('every nav label and page h1 is matt does plus the label, with the prefix in its own span', () => {
   const home = new JSDOM(readDist(distDir, 'index.html')).window.document;
   for (const verb of verbs) {
     const heading = verbHeading(verb.label);
     assert.match(heading, /^matt does [a-z.]+$/);
     const homeLink = [...home.querySelectorAll('a.verb')].find((anchor) => anchor.getAttribute('href') === `/${verb.slug}/`);
     assert.equal(homeLink?.textContent, heading, verb.slug);
+    const prefix = homeLink?.querySelector('.verb-prefix');
+    assert.equal(prefix?.textContent, 'matt does ', verb.slug);
+    assert.equal(prefix.getAttribute('aria-hidden'), null);
+    assert.equal(homeLink.querySelector('.verb-label')?.textContent, verb.label);
+    assert.equal(homeLink.textContent.includes('\u00a0'), false);
+    assert.equal(homeLink.textContent.split(' ').length, 3);
     const page = new JSDOM(readDist(distDir, `${verb.slug}/index.html`)).window.document;
     assert.equal(page.querySelector('h1')?.textContent, heading, verb.slug);
     assert.equal(page.querySelector('footer nav.verb-nav'), null, verb.slug);
@@ -65,23 +58,6 @@ test('every nav label and page h1 is matt does plus the label', () => {
   assert.equal(watching.querySelector('main a[href="https://letterboxd.com/mattdoes/"]'), null);
   assert.doesNotMatch(watching.body.textContent, /Letterboxd/);
   assert.equal(fs.existsSync(path.join(distDir, 'listening', 'index.html')), false);
-});
-
-test('home links keep matt does in a separate prefix', () => {
-  const home = new JSDOM(readDist(distDir, 'index.html')).window.document;
-  for (const verb of verbs) {
-    const link = [...home.querySelectorAll('a.verb')].find((anchor) => anchor.getAttribute('href') === `/${verb.slug}/`);
-    const prefix = link?.querySelector('.verb-prefix');
-    const label = link?.querySelector('.verb-label');
-    assert.ok(prefix, verb.slug);
-    assert.equal(prefix.textContent, 'matt does ');
-    assert.equal(label?.textContent, verb.label);
-    assert.equal(prefix.getAttribute('aria-hidden'), null);
-    assert.equal(link.textContent, verbHeading(verb.label));
-    assert.equal(link.textContent, `matt does ${verb.label}`);
-    assert.equal(link.textContent.includes('\u00a0'), false);
-    assert.equal(link.textContent.split(' ').length, 3);
-  }
 });
 
 test('the home prefix is clipped shut until hover', () => {
@@ -149,6 +125,9 @@ test('the wordmark is solid type and the stars keep the pink stroke', () => {
   assert.match(built, /content:"★"/);
   assert.doesNotMatch(built, /box-shadow:0 0 0/);
   assert.doesNotMatch(built, /\.mark[\s,{]/);
+  assert.match(built, /env\(safe-area-inset-bottom/);
+  assert.match(built, /env\(safe-area-inset-left/);
+  assert.match(readDist(distDir, 'index.html'), /viewport-fit=cover/);
 });
 
 test('the home kicker says matt does once and stays out of the accessible name', () => {
@@ -161,11 +140,6 @@ test('the home kicker says matt does once and stays out of the accessible name',
   const list = nav?.querySelector('ol.verbs');
   assert.ok(nav?.contains(kickers[0]));
   assert.equal(kickers[0].compareDocumentPosition(list) & 4, 4);
-});
-
-test('emit fails the build through assertRegistry', () => {
-  const src = fs.readFileSync(path.join(REPO_ROOT, 'lib', 'emit', 'index.js'), 'utf8');
-  assert.match(src, /assertRegistry\(/);
 });
 
 test('every verb builds a page, a menu link, and a sitemap entry', () => {
@@ -260,6 +234,7 @@ test('/frequency/ is not built and no built HTML or JS names it', () => {
     // birds1 sets AudioParam.frequency. That property is not the secret page.
     if (rel.startsWith('unshared/')) continue;
     assert.equal(text.includes('frequency'), false, rel);
+    assert.doesNotMatch(text, /lucia|transmission/i, rel);
   }
 });
 

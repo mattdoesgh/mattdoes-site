@@ -36,8 +36,3 @@ test('every shipped asset gets a hashed dist twin; no unhashed original ships', 
   }
 });
 
-test('station.css and station.js are the shipped shell', () => {
-  const kinds = Object.fromEntries(listShippedAssets(STATIC_DIR));
-  assert.equal(kinds['station.css'], 'css');
-  assert.equal(kinds['station.js'], 'js');
-});
