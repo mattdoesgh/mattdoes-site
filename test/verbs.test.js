@@ -262,3 +262,16 @@ test('/frequency/ is not built and no built HTML or JS names it', () => {
     assert.equal(text.includes('frequency'), false, rel);
   }
 });
+
+test('a page title goes straight into the content, with no subheading or standfirst', () => {
+  for (const file of listDistHtml(distDir)) {
+    const doc = new JSDOM(fs.readFileSync(file, 'utf8')).window.document;
+    for (const h1 of doc.querySelectorAll('h1.sign')) {
+      const next = h1.nextElementSibling;
+      if (!next) continue;
+      const where = path.relative(distDir, file);
+      assert.ok(!['P', 'H2', 'H3', 'H4', 'H5', 'H6', 'HGROUP'].includes(next.tagName), `${where}: ${next.tagName} under h1.sign`);
+      assert.doesNotMatch(next.className, /standfirst|subtitle|subhead|dek|lede|intro|tagline/, where);
+    }
+  }
+});
