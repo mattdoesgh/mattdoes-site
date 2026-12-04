@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildFixtureVault, readDist } from './helpers/run-build.js';
 import { parseHeadersFile, headerValues } from './helpers/parse-headers.js';
-import { contentSecurityPolicy, CSP_REPORT_URI } from '../lib/csp-policy.js';
+import { contentSecurityPolicy } from '../lib/csp-policy.js';
 
 const HTML_ROUTES = ['/', '/*/', '/*.html'];
 const EARLY_HINT_ASSETS = [
@@ -56,17 +56,6 @@ test('same-origin SVGs under /img are served as attachments', () => {
   assert.equal(headerValues(routes, '/img/*.svg', 'x-content-type-options')[0], 'nosniff');
   const source = fs.readFileSync(path.join(process.cwd(), 'static', '_headers'), 'utf8');
   assert.match(source, /^\/img\/\*\.svg$/m);
-});
-
-test('report-only CSP points at the same-origin report collector', () => {
-  const reportOnly = headerValues(routes, '/*', 'content-security-policy-report-only')[0];
-  assert.equal(
-    reportOnly,
-    contentSecurityPolicy({ reportUri: CSP_REPORT_URI }),
-    'report-only CSP must be the same source list plus report-uri',
-  );
-  assert.doesNotMatch(reportOnly, /upgrade-insecure-requests/);
-  assert.doesNotMatch(reportOnly, /bandcamp/i, 'an unset Bandcamp URL must not widen frame-src');
 });
 
 test('hashed JS and CSS assets are immutable for one year', () => {

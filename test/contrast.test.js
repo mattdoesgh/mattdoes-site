@@ -62,14 +62,11 @@ test('the field has no background grid', () => {
   assert.match(css, /background-color:\s*var\(--field\)/);
 });
 
-test('the ether polarity is bone on black with a violet ring', () => {
+test('the ether polarity is bone on black with a violet ring and AA glyphs', () => {
   const field = resolve(ether, root, '--field');
   assert.equal(field.toLowerCase(), '#000000');
   assert.ok(wcagContrast(resolve(ether, root, '--ink'), field) >= 4.5, 'bone on black');
   assert.ok(wcagContrast(resolve(ether, root, '--focus'), field) >= 3, 'violet ring on black');
-});
-
-test('the ether glyph colors clear AA on black', () => {
   for (const name of ['--mint', '--violet', '--bone', '--dim']) {
     const value = resolve(root, root, name);
     assert.ok(value, name);

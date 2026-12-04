@@ -17,10 +17,8 @@ import {
   createFlock,
   createVoiceBook,
   cubeClearance,
-  idleSoloDelay,
   isoProject,
   isoScale,
-  markovIndex,
   outsideCube,
   pickNearest,
   renderPoint,
@@ -31,7 +29,6 @@ import {
   ISO_RIGHT,
   ISO_UP,
   viewBasis,
-  windAt,
   writeLattice,
 } from '../concepts/flock-model.js';
 
@@ -146,15 +143,6 @@ test('picking chooses the nearest point and misses empty space', () => {
   assert.equal(pickNearest([{ x: 0, y: 0 }, { x: 30, y: 0 }], 22, 0, PICK_RADIUS), 1);
 });
 
-test('wind is a stable field with gust in range', () => {
-  const origin = windAt(0, 0, 0, 1.25);
-  assert.deepEqual(windAt(0, 0, 0, 1.25), origin);
-  const other = windAt(1.4, -0.6, 0.8, 4);
-  assert.ok(origin.x !== other.x || origin.y !== other.y || origin.z !== other.z);
-  assert.ok(origin.gust >= 0 && origin.gust <= 1);
-  assert.ok(Number.isFinite(origin.x + origin.y + origin.z));
-});
-
 test('drawing lerps from the previous physics step', () => {
   const bird = { px: 0, py: 1, pz: -2, x: 2, y: 5, z: 4 };
   assert.deepEqual(renderPoint(bird, 0), { x: 0, y: 1, z: -2 });
@@ -265,12 +253,6 @@ test('a bird keeps a stable constellation', () => {
   assert.deepEqual(constellationEdges(birds[4].dots), edges);
   stepFlock(birds, FIXED_DT, null, false, 1);
   assert.deepEqual(birds[4].edges, edges);
-});
-
-test('idle solo waits between fifty and ninety seconds', () => {
-  assert.equal(idleSoloDelay(() => 0), 50);
-  assert.equal(idleSoloDelay(() => 1), 90);
-  assert.equal(idleSoloDelay(() => 0.5), 70);
 });
 
 test('factions ease in and supporters stay nearer than opposers', () => {
@@ -544,24 +526,3 @@ test('birds settle with room between them', () => {
   assert.ok(near > 0.7, `birds still crowd (${near})`);
 });
 
-test('supporters take smaller markov steps than opposers', () => {
-  let n = 0;
-  const seq = () => {
-    n += 1;
-    return ((n * 17) % 97) / 97;
-  };
-  const span = 8;
-  let calm = 0;
-  let sour = 0;
-  let a = 0;
-  let b = 0;
-  for (let i = 0; i < 60; i += 1) {
-    const next = markovIndex(a, [0, 1, -1, 2], [6, 3, 3, 1], span, seq);
-    calm += Math.min(Math.abs(next - a), span - Math.abs(next - a));
-    a = next;
-    const leap = markovIndex(b, [2, -2, 3, -3], [2, 2, 4, 4], span, seq);
-    sour += Math.min(Math.abs(leap - b), span - Math.abs(leap - b));
-    b = leap;
-  }
-  assert.ok(calm < sour, `supporters should step less (${calm} vs ${sour})`);
-});

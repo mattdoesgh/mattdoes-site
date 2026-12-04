@@ -45,12 +45,6 @@ test('unshared joins the ether and loads the band script when it is built', () =
   assert.equal(bare.querySelector('script'), null);
 });
 
-test('ether.js keeps to the page and summons at random', () => {
-  const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.js'), 'utf8');
-  assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|innerHTML/);
-  assert.match(src, /crypto\.getRandomValues/);
-});
-
 test('ether.js draws a frame into the band', async () => {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.js'), 'utf8');
   const dom = new JSDOM('<body><canvas class="ether-band" data-word="letterboxd"></canvas></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
@@ -85,18 +79,14 @@ test('the half star cut line is violet in the ether', () => {
   assert.match(css, /body\[data-polarity="ether"\] \.stars \.star-half::after \{[^}]*-webkit-text-stroke-color:\s*var\(--violet\)/);
 });
 
-test('ether.js veils nothing when motion is reduced', () => {
+test('ether.js veils films until they enter the viewport, and nothing when motion is reduced', () => {
   const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.js'), 'utf8');
-  const dom = new JSDOM('<body><ul class="feed"><li>a</li><li>b</li></ul></body>', { runScripts: 'outside-only' });
-  const { window } = dom;
-  window.matchMedia = () => ({ matches: false, addEventListener() {} });
-  window.IntersectionObserver = class { observe() { throw new Error('observed'); } unobserve() {} };
-  window.eval(src);
-  assert.equal(window.document.querySelectorAll('.ether-veil').length, 0);
-});
+  const still = new JSDOM('<body><ul class="feed"><li>a</li><li>b</li></ul></body>', { runScripts: 'outside-only' }).window;
+  still.matchMedia = () => ({ matches: false, addEventListener() {} });
+  still.IntersectionObserver = class { observe() { throw new Error('observed'); } unobserve() {} };
+  still.eval(src);
+  assert.equal(still.document.querySelectorAll('.ether-veil').length, 0);
 
-test('ether.js veils films until they enter the viewport', () => {
-  const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.js'), 'utf8');
   const dom = new JSDOM('<body><ul class="feed"><li>a</li><li>b</li></ul></body>', { runScripts: 'outside-only' });
   const { window } = dom;
   let fire;

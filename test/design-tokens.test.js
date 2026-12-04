@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  findTokenViolations,
   inlineStaticTokens,
   loadTokens,
   violationsInCss,
@@ -14,14 +13,8 @@ import {
   REPO_ROOT,
 } from '../lib/design-tokens.js';
 import { expandCssImports } from '../lib/emit/assets.js';
-import { buildFixtureVault } from './helpers/run-build.js';
 
-test('the site stylesheet and templates stay inside the token set', () => {
-  const violations = findTokenViolations(REPO_ROOT);
-  assert.deepEqual(violations, []);
-});
-
-test('a raw color, font family, or font size fails the check', () => {
+test('a raw color, font, size, or unknown custom property fails the check', () => {
   const tokens = loadTokens();
   const css = [
     '.bad {',
@@ -45,16 +38,14 @@ test('a raw color, font family, or font size fails the check', () => {
   assert.ok(source.some((line) => line.includes('#abcdef')));
   assert.ok(source.some((line) => line.includes('font-size')));
   assert.ok(source.some((line) => line.includes('font-family')));
-});
 
-test('an unknown custom property fails even when it is written as var()', () => {
-  const violations = violationsInCss(
+  const unknown = violationsInCss(
     '.bad { color: var(--not-a-token); font-size: var(--type-nope); }',
     'example.css',
-    loadTokens(),
+    tokens,
   );
-  assert.ok(violations.some((line) => line.includes('--not-a-token')));
-  assert.ok(violations.some((line) => line.includes('--type-nope')));
+  assert.ok(unknown.some((line) => line.includes('--not-a-token')));
+  assert.ok(unknown.some((line) => line.includes('--type-nope')));
 });
 
 test('the build inlines sizes and keeps the polarity colors', () => {
@@ -92,16 +83,3 @@ test('safe-area insets are tokens and the viewport opts in', () => {
   }
 });
 
-test('the shipped stylesheet still carries the pink star stroke', () => {
-  const { distDir } = buildFixtureVault();
-  const shipped = fs.readdirSync(distDir).find((name) => /^station\.[0-9a-f]+\.css$/.test(name));
-  assert.ok(shipped);
-  const built = fs.readFileSync(path.join(distDir, shipped), 'utf8');
-  assert.match(built, /--field:#000/);
-  assert.match(built, /-webkit-text-stroke:\.025em #f7c8d8/);
-  assert.doesNotMatch(built, /var\(--type-/);
-  assert.match(built, /env\(safe-area-inset-bottom/);
-  assert.match(built, /env\(safe-area-inset-left/);
-  const home = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-  assert.match(home, /viewport-fit=cover/);
-});

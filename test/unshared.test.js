@@ -15,7 +15,7 @@ import { bandcampSlot, contactBlock, renderFrequency, renderUnshared } from '../
 let distDir;
 test.before(() => { ({ distDir } = buildFixtureVault()); });
 
-test('no Bandcamp markup is emitted when the optional URL is unset', () => {
+test('the Bandcamp slot renders only for a configured https bandcamp URL', () => {
   assert.equal(unsharedPlayer.bandcamp, undefined);
   assert.equal(bandcampSlot(unsharedPlayer.bandcamp), '');
   assert.equal(bandcampSlot(''), '');
@@ -30,6 +30,14 @@ test('no Bandcamp markup is emitted when the optional URL is unset', () => {
   for (const name of ['content-security-policy', 'content-security-policy-report-only']) {
     assert.doesNotMatch(headerValues(routes, '/*', name)[0], /bandcamp/i);
   }
+
+  const slotHtml = bandcampSlot('https://artist.bandcamp.com/album/name');
+  const slot = new JSDOM(`<body>${slotHtml}</body>`).window.document;
+  const frame = slot.querySelector('iframe');
+  assert.ok(frame);
+  assert.equal(frame.getAttribute('src'), 'https://artist.bandcamp.com/album/name');
+  assert.ok(slot.querySelector('.slot'));
+  assert.equal(bandcampSlot('http://artist.bandcamp.com/album/name'), '');
 });
 
 function walkFiles(dir) {
@@ -157,14 +165,4 @@ test('song titles wave only on hover, focus, or press', () => {
   assert.match(reduced, /\.tracks a:focus-visible \.song-word > span/);
   assert.match(reduced, /\.tracks a:active \.song-word > span/);
   assert.match(reduced, /animation:\s*none/);
-});
-
-test('a configured Bandcamp URL renders the player slot', () => {
-  const html = bandcampSlot('https://artist.bandcamp.com/album/name');
-  const doc = new JSDOM(`<body>${html}</body>`).window.document;
-  const frame = doc.querySelector('iframe');
-  assert.ok(frame);
-  assert.equal(frame.getAttribute('src'), 'https://artist.bandcamp.com/album/name');
-  assert.ok(doc.querySelector('.slot'));
-  assert.equal(bandcampSlot('http://artist.bandcamp.com/album/name'), '');
 });

@@ -43,12 +43,9 @@ function places(output) {
   return [...new Set(found)];
 }
 
-test('the checkout is not shallow', () => {
+test('tracked files and git history contain no credential material', () => {
   const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { encoding: 'utf8' }).trim();
   assert.equal(shallow, 'false', 'secret history cannot be scanned from a shallow clone');
-});
-
-test('tracked files and git history contain no credential material', () => {
   const worktree = places(gitGrep([]));
   const commits = execFileSync('git', ['rev-list', '--all'], { encoding: 'utf8' })
     .trim()

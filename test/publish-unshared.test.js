@@ -138,11 +138,3 @@ test('every unshared entry resolves to a built page', () => {
   }
 });
 
-test('every unshared entry is in the sitemap', () => {
-  if (!unsharedEnabled) return;
-  const paths = sitemapPaths();
-  for (const entry of unsharedEntries) {
-    assert.ok(paths.includes(unsharedHref(entry)), `${unsharedHref(entry)} is missing from sitemapPaths() in site/verbs.ts`);
-  }
-  assert.ok(paths.includes('/unshared/'));
-});

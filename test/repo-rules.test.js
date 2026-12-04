@@ -47,7 +47,7 @@ test('a pseudo-element never grows a hit area', () => {
 
 test('test:fast stays build-free', () => {
   assert.deepEqual(fastTierViolations(pkg.scripts['test:fast']), []);
-  assert.ok(fastTierViolations('node --test test/links.test.js').length);
+  assert.ok(fastTierViolations('node --test test/built-pages.test.js').length);
 });
 
 test('wrangler runs from the lockfile binary, never npx', () => {

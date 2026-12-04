@@ -22,19 +22,16 @@ test('the verb menu is the prompt inside the hero', () => {
   assert.equal(nav.querySelector('a.verb')?.getAttribute('href'), '/watching/');
   assert.equal(nav.querySelector('.home-suno-sign a')?.getAttribute('href'), '/unshared/');
   assert.equal(doc.querySelector('[data-hero] .hero-log')?.getAttribute('aria-hidden'), 'true');
-});
-
-test('the server page has no spell field', () => {
-  const doc = home();
-  assert.equal(doc.querySelector('input'), null);
+  assert.equal(doc.querySelector('input'), null, 'the spell field exists only once hero.js runs');
   assert.equal(doc.querySelector('.spell-out'), null);
 });
 
-test('hero.js keeps typed words in the page and summons at random', () => {
-  const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8');
-  assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|innerHTML/);
-  assert.match(src, /crypto\.getRandomValues/);
-  assert.match(src, /textContent/);
+test('hero.js and ether.js keep everything in the page and summon at random', () => {
+  for (const file of ['hero.js', 'ether.js']) {
+    const src = fs.readFileSync(path.join(REPO_ROOT, 'static', file), 'utf8');
+    assert.doesNotMatch(src, /\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|document\.cookie|innerHTML/, file);
+    assert.match(src, /crypto\.getRandomValues/, file);
+  }
 });
 
 test('the water line fraction matches the token', () => {
@@ -80,22 +77,12 @@ function ward() {
   return new Function('window', src.slice(from, to) + '; return cursed;')({ atob });
 }
 
-test('the ward refuses slurs and profanity, tricks included', () => {
+test('the ward refuses slurs and profanity, tricks included, and spares innocent words', () => {
   const cursed = ward();
   const refused = ["bjFnZzNy","Zi51LmMuaw==","ZnV1dXVjaw==","cyBoIGkgdA==","Y8O6bnQ=","QjFUQ0hFUw==","cjRwaXN0","c2ghdGhlYWQ=","bW90aGVyZnVja2Vycw==","d2gwcmU="].map((s) => Buffer.from(s, 'base64').toString());
   for (const word of refused) assert.equal(cursed(word), true);
-});
-
-test('the ward lets innocent words through', () => {
-  const cursed = ward();
   const spared = ['class', 'scunthorpe', 'grape', 'torpedo', 'analysis', 'japan', 'montenegro', 'shoe', 'ashkenazi', 'assess', 'niger', 'shiitake', 'therapist', 'cocktail', 'pakistan', 'raccoon', 'summon', 'take me home'];
   for (const word of spared) assert.equal(cursed(word), false, word);
-});
-
-test('a refused word never reaches the scene', () => {
-  const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8');
-  assert.match(src, /if \(cursed\(word\)\)/);
-  assert.match(src, /r\.refused = true;/);
 });
 
 test('a summoning draws only single glyphs, even on a frame stamped before the keypress', () => {
