@@ -63,3 +63,7 @@ test('npm run check runs every gate CI runs except the screenshots', () => {
   const ciRuns = [...yml.matchAll(/run: npm run ([\w:]+)/g)].map(m => m[1]).filter(s => !['audit', 'test:visual'].includes(s));
   for (const gate of ciRuns) assert.ok(check.includes(`npm run ${gate}`), `npm run check misses ${gate}, which CI runs`);
 });
+
+test('test:visual names a missing browser before it runs a spec', () => {
+  assert.match(pkg.scripts['test:visual'], /^node scripts\/visual-preflight\.js && playwright test /);
+});

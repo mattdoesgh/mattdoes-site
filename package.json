@@ -14,7 +14,7 @@
     "check:assets": "node scripts/check-asset-budget.js",
     "check:tokens": "node scripts/check-design-tokens.js",
     "check": "npm run typecheck && npm run build:offline && npm run lint && npm run check:assets && npm run check:tokens && npm run test:all",
-    "test:visual": "playwright test -c playwright.config.js",
+    "test:visual": "node scripts/visual-preflight.js && playwright test -c playwright.config.js",
     "scan:secrets": "npx --yes gitleaks detect --source . --verbose",
     "test": "npm run build:offline && npm run test:all",
     "test:fast": "node --test test/asset-headers.test.js test/contrast.test.js test/emit-units.test.js test/flock-model.test.js test/letterboxd.test.js test/media.test.js test/posters.test.js test/publish-unshared.test.js test/repo-rules.test.js test/suno-songs.test.js test/url-safety.test.js test/workflow-permissions.test.js \"test/worker-*.test.js\"",
