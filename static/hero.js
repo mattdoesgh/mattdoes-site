@@ -492,23 +492,18 @@
     if (run) out.push(run);
     return out.filter(function (t) { return SPARED.indexOf(t) === -1; });
   }
-  /* Cyrillic and Greek letters drawn like Latin ones. NFKD leaves them
-     alone, so without this a spell typed with them passes every term. */
-  var LOOKALIKE = {
-    '\u0430': 'a', '\u0432': 'b', '\u0441': 'c', '\u0501': 'd', '\u0435': 'e', '\u0455': 's', '\u04bb': 'h', '\u0456': 'i', '\u0458': 'j', '\u043a': 'k',
-    '\u04cf': 'l', '\u043c': 'm', '\u043d': 'h', '\u043e': 'o', '\u0440': 'p', '\u051b': 'q', '\u0433': 'r', '\u0442': 't', '\u0443': 'y', '\u051d': 'w',
-    '\u0445': 'x', '\u044c': 'b', '\u0261': 'g', '\u03b1': 'a', '\u03b2': 'b', '\u03b5': 'e', '\u03b9': 'i', '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o',
-    '\u03c1': 'p', '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03b3': 'y',
-  };
+  /* Cyrillic and Greek letters drawn like Latin ones, each over the letter
+     it passes for. NFKD leaves them alone. */
+  var LOOKS = 'авсԁеѕһіјкӏмнорԛгтуԝхьɡαβεικνορτυχγ';
+  var LATIN = 'abcdeshijklmhopqrtywxbgabeikvoptuxy';
   function cursed(word) {
     /* Format characters (zero-width spaces and joiners, soft hyphens,
        direction marks) and combining marks draw nothing, so they go first. */
     var base = word.normalize('NFKD').replace(/[\p{Cf}\p{Mn}\p{Me}]/gu, '').toLowerCase()
-      .replace(/[^\u0000-\u007f]/g, function (c) { return LOOKALIKE[c] || c; })
+      .replace(/[^\0-\x7f]/g, function (c) { var i = LOOKS.indexOf(c); return i < 0 ? c : LATIN.charAt(i); })
       .replace(/[0345789@$!+]/g, function (c) { return LEET[c]; });
     /* Sound-alike spellings, ph for f and v for u, are checked as well. */
-    var heard = base.replace(/ph/g, 'f').replace(/v/g, 'u');
-    return [base, heard].some(function (spelled) {
+    return [base, base.replace(/ph/g, 'f').replace(/v/g, 'u')].some(function (spelled) {
       return ['i', 'l'].some(function (one) {
         var n = spelled.replace(/[1|]/g, one);
         var compact = n.replace(/[^a-z]/g, '');
