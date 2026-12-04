@@ -461,11 +461,13 @@
      A term with ~ matches inside a word, and a long one across the whole
      spell; the rest match a whole word, because each sits inside innocent
      words. Spelling tricks are undone first: accents, digits and symbols for
-     letters, dots and stars inside a word, spaced letters, repeats. */
+     letters, dots and stars inside a word, spaced letters, repeats,
+     invisible characters, Cyrillic and Greek lookalikes, and ph or v
+     spelled for f or u. */
   var WARD = [];
   try { WARD = window.atob('fm5pZ2dlcix+bmlnZ2Esfm5pZ2xldCx+ZmFnZ290LH5raWtlLH53ZXRiYWNrLH5iZWFuZXIsfnJhZ2hlYWQsfnRvd2VsaGVhZCx+dHJhbm55LH50cmFubmllLH5tb3RoZXJmdWNrZXIsfmZ1Y2ssfnNoaXQsfndob3JlLH5zbHV0LH5tb2xlc3QsfnBhZWRvLH5wZWRvcGhpbGUsfmppenosfmJsb3dqb2IsfmhhbmRqb2IsfnJpbWpvYix+ZGlsZG8sfmFzc2hvbGUsfmFyc2Vob2xlLH5iaXRjaCx+YmFzdGFyZCx+aGl0bGVyLH5raWxseW91cnNlbGYsfndoaXRlcG93ZXIsfnNpZWdoZWlsLH5zaGVtYWxlLH5pbmNlc3QsfmJlc3RpYWxpdHksfnNrYW5rLH5wb3JuLH5nYW5nYmFuZyx+Y29ja3N1Y2tlcix+ZGlja2hlYWQsfmJvbGxvY2ssfndhbmtlcix+cXVlZWYsfnppcHBlcmhlYWQsfmdvbGxpd29nLH5qaWdhYm9vLH5wb3JjaG1vbmtleSx+anVuZ2xlYnVubnksfmNhbWVsam9ja2V5LH5zdWJodW1hbixyYXBpc3QsY29vbixkeWtlLHBha2ksc3BpYyxzcGljayxjaGluayxnb29rLGZhZyxyYXBlLHJhcGVkLHJhcGluZyxwZWRvLGNvY2ssZGljayxwdXNzeSxwdXNzaWVzLGN1bSxhbmFsLGFudXMsdHdhdCx3YW5rLGFzcyxreXMsaGVpbCxjdWNrLHRpdCx0aXRzLGJvb2IsYm9vYnMsaG9lLHRob3QsbmVncm8samFwLGd5cCxub25jZSxzbGFnLGJlbGxlbmQsc3BheixzcGFzdGljLG1vbmcsdGFyZCxyZXRhcmQscmV0YXJkZWQsY3VudCxjbGl0LHBlbmlzLHZhZ2luYSxuYXppLG1pbGYsbGVzYm8sbnVkZXM=').split(','); } catch (e) { WARD = []; }
   var LEET = { '0': 'o', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '9': 'g', '@': 'a', '$': 's', '!': 'i', '+': 't' };
-  var SPARED = ['shiitake', 'shiitakes', 'shitake', 'shitakes', 'snigger', 'sniggers', 'sniggered', 'sniggering'];
+  var SPARED = ['shiitake', 'shiitakes', 'shitake', 'shitakes', 'snigger', 'sniggers', 'sniggered', 'sniggering', 'fage', 'fages'];
   /* Each run of a letter may stretch, so fuuuck finds fuck and niiigger
      finds its term, while niger, a country, stays clear. */
   function stretch(t) {
@@ -490,18 +492,34 @@
     if (run) out.push(run);
     return out.filter(function (t) { return SPARED.indexOf(t) === -1; });
   }
+  /* Cyrillic and Greek letters drawn like Latin ones. NFKD leaves them
+     alone, so without this a spell typed with them passes every term. */
+  var LOOKALIKE = {
+    '\u0430': 'a', '\u0432': 'b', '\u0441': 'c', '\u0501': 'd', '\u0435': 'e', '\u0455': 's', '\u04bb': 'h', '\u0456': 'i', '\u0458': 'j', '\u043a': 'k',
+    '\u04cf': 'l', '\u043c': 'm', '\u043d': 'h', '\u043e': 'o', '\u0440': 'p', '\u051b': 'q', '\u0433': 'r', '\u0442': 't', '\u0443': 'y', '\u051d': 'w',
+    '\u0445': 'x', '\u044c': 'b', '\u0261': 'g', '\u03b1': 'a', '\u03b2': 'b', '\u03b5': 'e', '\u03b9': 'i', '\u03ba': 'k', '\u03bd': 'v', '\u03bf': 'o',
+    '\u03c1': 'p', '\u03c4': 't', '\u03c5': 'u', '\u03c7': 'x', '\u03b3': 'y',
+  };
   function cursed(word) {
-    var base = word.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[0345789@$!+]/g, function (c) { return LEET[c]; });
-    return ['i', 'l'].some(function (one) {
-      var n = base.replace(/[1|]/g, one);
-      var compact = n.replace(/[^a-z]/g, '');
-      var tokens = tokensOf(n);
-      return WARDS.some(function (w) {
-        if (w.inside) {
-          if (w.across && w.inside.test(compact)) return true;
-          return tokens.some(function (tok) { return w.inside.test(tok); });
-        }
-        return tokens.some(function (tok) { return w.whole.test(tok); });
+    /* Format characters (zero-width spaces and joiners, soft hyphens,
+       direction marks) and combining marks draw nothing, so they go first. */
+    var base = word.normalize('NFKD').replace(/[\p{Cf}\p{Mn}\p{Me}]/gu, '').toLowerCase()
+      .replace(/[^\u0000-\u007f]/g, function (c) { return LOOKALIKE[c] || c; })
+      .replace(/[0345789@$!+]/g, function (c) { return LEET[c]; });
+    /* Sound-alike spellings, ph for f and v for u, are checked as well. */
+    var heard = base.replace(/ph/g, 'f').replace(/v/g, 'u');
+    return [base, heard].some(function (spelled) {
+      return ['i', 'l'].some(function (one) {
+        var n = spelled.replace(/[1|]/g, one);
+        var compact = n.replace(/[^a-z]/g, '');
+        var tokens = tokensOf(n);
+        return WARDS.some(function (w) {
+          if (w.inside) {
+            if (w.across && w.inside.test(compact)) return true;
+            return tokens.some(function (tok) { return w.inside.test(tok); });
+          }
+          return tokens.some(function (tok) { return w.whole.test(tok); });
+        });
       });
     });
   }

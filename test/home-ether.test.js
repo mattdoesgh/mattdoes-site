@@ -85,6 +85,14 @@ test('the ward refuses slurs and profanity, tricks included, and spares innocent
   for (const word of spared) assert.equal(cursed(word), false, word);
 });
 
+test('the ward sees through invisible characters, lookalike letters and sound-alike spellings', () => {
+  const cursed = ward();
+  const refused = ["ZnXigItjaw==","ZuKBoHVjaw==","c2hpwq10","ZnXRgWs=","0YF1bnQ=","YuKAjWl0Y2g=","cGh1Y2s=","ZnZjaw=="].map((s) => Buffer.from(s, 'base64').toString());
+  for (const word of refused) assert.equal(cursed(word), true, JSON.stringify(word));
+  const spared = ['phone', 'graphic', 'phages', 'vacation', 'cove', 'vivid', 'привет'];
+  for (const word of spared) assert.equal(cursed(word), false, word);
+});
+
 test('a summoning draws only single glyphs, even on a frame stamped before the keypress', () => {
   const html = renderHome({ siteUrl: 'https://mattdoes.online', assets, watches: [], tracks: [] }).replace(/<script[^>]*><\/script>/g, '');
   const { window } = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
