@@ -1,6 +1,5 @@
-// Pins the header shapes of workers/lib/transport.js that the csp-report
-// Worker uses. The worker integration tests assert payloads and status codes;
-// these pins hold the header contract (CORS envelope, error cache policy,
+// Pins the header shapes of workers/lib/transport.js. Worker integration
+// tests assert payloads and status codes; these pins hold the header contract (CORS envelope, error cache policy,
 // fail-open KV) steady, since a regression there is invisible to payloads.
 
 import test from 'node:test';

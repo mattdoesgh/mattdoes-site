@@ -27,7 +27,7 @@ test('the Bandcamp slot renders only for a configured https bandcamp URL', () =>
   assert.equal(built.includes('<iframe'), false);
 
   const routes = parseHeadersFile(readDist(distDir, '_headers'));
-  for (const name of ['content-security-policy', 'content-security-policy-report-only']) {
+  for (const name of ['content-security-policy']) {
     assert.doesNotMatch(headerValues(routes, '/*', name)[0], /bandcamp/i);
   }
 

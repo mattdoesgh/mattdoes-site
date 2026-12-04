@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildFixtureVault, readDist, REPO_ROOT } from './helpers/run-build.js';
 import { parseHeadersFile, headerValues } from './helpers/parse-headers.js';
-import { contentSecurityPolicy, CSP_REPORT_URI, directiveSources } from '../lib/csp-policy.js';
+import { contentSecurityPolicy, directiveSources } from '../lib/csp-policy.js';
 
 const BEACON_SCRIPT = 'https://static.cloudflareinsights.com';
 const BEACON_CONNECT = 'https://cloudflareinsights.com';
@@ -45,7 +45,7 @@ function enforcedLines(text) {
 }
 
 function reportOnlyLines(text) {
-  return text.split('\n').filter((line) => /^\s*Content-Security-Policy-Report-Only:/.test(line));
+  return text.split('\n').filter((line) => /^\s*Content-Security-Policy-Report-Only:/i.test(line));
 }
 
 function sources(csp, name) {
@@ -67,9 +67,9 @@ test.before(() => {
 test('static and emitted _headers declare exactly one enforced CSP', () => {
   const source = fs.readFileSync(path.join(REPO_ROOT, 'static', '_headers'), 'utf8');
   assert.equal(enforcedLines(source).length, 1, 'static/_headers must declare Content-Security-Policy once');
-  assert.equal(reportOnlyLines(source).length, 1, 'static/_headers must declare the report-only twin once');
+  assert.equal(reportOnlyLines(source).length, 0, 'no report endpoint is deployed, so static/_headers sends no report-only CSP');
   assert.equal(enforcedLines(distHeaders).length, 1, 'dist/_headers must still declare Content-Security-Policy once');
-  assert.equal(reportOnlyLines(distHeaders).length, 1, 'dist/_headers must still declare the report-only twin once');
+  assert.equal(reportOnlyLines(distHeaders).length, 0, 'dist/_headers sends no report-only CSP');
 
   for (const line of distHeaders.split('\n')) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
@@ -77,7 +77,7 @@ test('static and emitted _headers declare exactly one enforced CSP', () => {
   }
 });
 
-test('a URL inherits one enforced CSP and one report-only CSP', () => {
+test('a URL inherits one enforced CSP and no report-only CSP', () => {
   for (const pathname of SAMPLE_PATHS) {
     /** @type {string[]} */
     const enforced = [];
@@ -89,7 +89,7 @@ test('a URL inherits one enforced CSP and one report-only CSP', () => {
       reportOnly.push(...(headers.get('content-security-policy-report-only') || []));
     }
     assert.equal(enforced.length, 1, `${pathname} would send ${enforced.length} Content-Security-Policy headers`);
-    assert.equal(reportOnly.length, 1, `${pathname} would send ${reportOnly.length} report-only CSP headers`);
+    assert.equal(reportOnly.length, 0, `${pathname} would send ${reportOnly.length} report-only CSP headers`);
   }
 
   for (const [pattern] of routes) {
@@ -102,7 +102,7 @@ test('a URL inherits one enforced CSP and one report-only CSP', () => {
 });
 
 test('beacon hosts are allowed and the rest of the policy stays strict', () => {
-  for (const header of ['content-security-policy', 'content-security-policy-report-only']) {
+  for (const header of ['content-security-policy']) {
     const csp = headerValues(routes, '/*', header)[0];
     const scriptSrc = sources(csp, 'script-src');
     const hashes = scriptSrc.filter((token) => token.startsWith("'sha256-"));
@@ -129,14 +129,9 @@ test('beacon hosts are allowed and the rest of the policy stays strict', () => {
   }
 
   const enforced = headerValues(routes, '/*', 'content-security-policy')[0];
-  const reportOnly = headerValues(routes, '/*', 'content-security-policy-report-only')[0];
   assert.equal(enforced, contentSecurityPolicy());
-  assert.equal(reportOnly, contentSecurityPolicy({ reportUri: CSP_REPORT_URI }));
-  assert.ok(!enforced.includes('report-uri'), 'the enforced CSP must not add a report endpoint');
+  assert.ok(!/report-(uri|to)/.test(enforced), 'no report endpoint is deployed, so the CSP names none');
   assert.match(enforced, /upgrade-insecure-requests/);
-  assert.doesNotMatch(reportOnly, /upgrade-insecure-requests/,
-    'report-only upgrade-insecure-requests is ignored and logged as a console error');
-  assert.match(reportOnly, /report-uri https:\/\/mattdoes\.online\/api\/csp-report$/);
   assert.ok(sources(enforced, 'script-src').includes("'self'"),
     `script-src 'self' must keep admitting ${EMAIL_DECODE}`);
 });
@@ -147,7 +142,7 @@ test('no Worker route or Pages function intercepts /cdn-cgi', () => {
     .filter((entry) => entry.isDirectory())
     .map((entry) => path.join(workersDir, entry.name, 'wrangler.toml'))
     .filter((file) => fs.existsSync(file));
-  assert.ok(tomls.length >= 2, 'expected the csp-report and rebuild configs');
+  assert.ok(tomls.length >= 1, 'expected the rebuild config');
 
   for (const file of tomls) {
     const text = fs.readFileSync(file, 'utf8');

@@ -7,9 +7,8 @@
 //
 // ⚠ Deploy coupling: this file is bundled into every Worker that imports it.
 // Editing it (or any other module a Worker bundles) means redeploying ALL
-// workers. From the repo root, `npm run deploy:workers` deploys csp-report
-// and rebuild with the wrangler pin in
-// workers/package-lock.json.
+// workers. From the repo root, `npm run deploy:workers` deploys rebuild
+// with the wrangler pin in workers/package-lock.json.
 
 export const ALLOWED_ORIGIN = 'https://mattdoes.online';
 
@@ -142,8 +141,7 @@ export function withCache(response, cacheControl, origin = ALLOWED_ORIGIN) {
  * CORS preflight response (OPTIONS).
  *
  * @param {string} [origin]
- * @param {string} [methods] allowed methods. The default is GET;
- *   the CSP report collector allows POST.
+ * @param {string} [methods] allowed methods. The default is GET.
  * @returns {Response}
  */
 export function corsPreflight(origin = ALLOWED_ORIGIN, methods = 'GET, OPTIONS') {

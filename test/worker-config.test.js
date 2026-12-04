@@ -26,16 +26,12 @@ function source(worker) {
     .join('\n');
 }
 
-test('csp-report keeps its rate-limit binding and a wildcard route if it reads the query', () => {
-  assert.match(toml('csp-report'), /name\s*=\s*"CSP_RL"/);
-  for (const worker of ['csp-report']) {
-    const routes = patterns(toml(worker));
-    assert.ok(routes.length > 0, `${worker} has no route`);
-    if (!source(worker).includes('searchParams')) continue;
-    for (const route of routes) {
-      assert.match(route, /\*$/, `${worker} reads the query string but ${route} has no wildcard`);
-    }
-  }
+test('rebuild is the only Worker in the repo and the deploy list', () => {
+  const dirs = fs.readdirSync(path.join(ROOT, 'workers'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(ROOT, 'workers', entry.name, 'wrangler.toml')))
+    .map((entry) => entry.name);
+  assert.deepEqual(dirs, ['rebuild']);
+  assert.match(fs.readFileSync(path.join(ROOT, 'scripts', 'deploy-workers.js'), 'utf8'), /const workers = \['rebuild'\];/);
 });
 
 test('rebuild is a six-hour cron that expects the DEPLOY_HOOK secret', () => {
