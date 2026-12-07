@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Shared tooling for the Cloudflare Workers (rebuild). One wrangler install serves them. Deploy from the repo root with npm run deploy:workers, which runs the lockfile binary.",
   "devDependencies": {
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "esbuild": "0.28.1",
