@@ -44,12 +44,13 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   assert.equal(preview.querySelector('a')?.textContent, 'Blue Heron');
   assert.equal(preview.querySelector('a')?.getAttribute('href'), 'https://letterboxd.com/mattdoes/film/blue-heron/');
   const stars = preview.querySelector('.stars');
-  assert.equal(stars?.childNodes[0]?.nodeValue, '★★★★');
-  assert.equal(stars?.querySelector('.star-half')?.textContent, '★');
-  assert.equal(stars?.querySelector('.star-half .star-glyph')?.textContent, '★');
+  assert.equal(stars?.childNodes[0]?.nodeValue, '****');
+  assert.equal(stars?.querySelector('.star-half')?.textContent, '*');
+  assert.equal(stars?.querySelector('.star-half .star-glyph')?.textContent, '*');
   assert.equal(stars?.querySelector('.star-glyph')?.getAttribute('style'), null);
-  assert.equal(stars?.textContent, '★★★★★');
+  assert.equal(stars?.textContent, '*****');
   assert.equal(stars?.textContent.includes('½'), false);
+  assert.equal(stars?.textContent.includes('★'), false);
   assert.equal(stars?.innerHTML.includes('\u2BE8'), false);
   assert.equal(stars?.getAttribute('style'), null);
   assert.equal(stars?.getAttribute('aria-label'), '4.5 out of 5 stars');
@@ -59,7 +60,7 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   const whole = new JSDOM(home([
     { title: 'Whole', watchedDate: '2026-04-04', stars: '★★★', rating: 3, link: 'https://letterboxd.com/mattdoes/film/whole/' },
   ])).window.document.querySelector('.stars');
-  assert.equal(whole?.textContent, '★★★');
+  assert.equal(whole?.textContent, '***');
   assert.equal(whole?.querySelector('.star-half'), null);
   assert.equal(whole?.getAttribute('aria-label'), '3 out of 5 stars');
 
@@ -70,7 +71,7 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   assert.equal(unrated?.querySelector('.stars'), null);
 });
 
-test('the home movie link has no underline and stars use the pink stroke', () => {
+test('the home movie link has no underline and stars are pink ASCII with a crushed half', () => {
   const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'station.css'), 'utf8');
   assert.match(css, /\.preview a,\s*\.preview a:hover,\s*\.preview a:focus,\s*\.preview a:focus-visible,\s*\.preview a:active \{\s*text-decoration:\s*none;/);
   assert.match(css, /\.preview a:focus-visible \{\s*outline:\s*var\(--outline-focus\);\s*outline-offset:\s*var\(--outline-offset\);/);
@@ -79,19 +80,24 @@ test('the home movie link has no underline and stars use the pink stroke', () =>
   assert.match(tokens, /--outline-focus:\s*3px solid var\(--focus\);/);
   assert.match(tokens, /--outline-offset:\s*3px;/);
   assert.match(tokens, /--pink:\s*#f7c8d8;/);
-  const support = css.slice(css.indexOf('@supports (-webkit-text-stroke: 0.025em var(--pink))'));
-  assert.match(support, /\.stars\s*\{[^}]*-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) var\(--pink\);/);
-  assert.doesNotMatch(support, /\.mark\b/);
+  assert.match(css, /\.stars \{\s*color:\s*var\(--pink\);\s*\}/);
+  assert.match(css, /body\[data-polarity="flip"\] \.stars \{\s*color:\s*var\(--black\);\s*\}/);
+  assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*-webkit-text-(stroke|fill-color)/);
+  assert.doesNotMatch(css, /\.mark\b/);
+  const hero = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.css'), 'utf8');
+  assert.match(hero, /\.hero \.preview \.stars \{\s*color:\s*var\(--pink\);/);
   assert.doesNotMatch(css, /body\[data-polarity="flip"\] \.stars\s*\{[^}]*background/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*width:\s*0\.5em;/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*width:\s*calc-size\(fit-content,\s*size \* 0\.5\);/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*clip-path:\s*inset\(-0\.15em 0 -0\.15em -0\.15em\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*content:\s*"★";/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*color:\s*var\(--pink\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) var\(--pink\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*clip-path:\s*inset\(-0\.2em calc\(50% - max\(0\.025em,\s*1\.5px\)\) -0\.2em 50%\);/);
-  assert.doesNotMatch(css, /\.stars \.star-half::after\s*\{[^}]*clip-path:\s*inset\(-0\.2em 50% -0\.2em calc\(50% - max\(0\.025em,\s*1\.5px\)\)\);/);
+  assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);[^}]*user-select:\s*none;/);
+  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*clip-path:\s*inset\(-0\.2em 50% -0\.2em -0\.2em\);/);
+  const after = css.match(/\.stars \.star-half::after \{[^}]*\}/)?.[0] ?? '';
+  assert.match(after, /content:\s*"\*";/);
+  assert.match(after, /clip-path:\s*polygon\(50% -10%, 100% -10%, 100% 12\.5%, 50% 12\.5%, 50% 25%,/);
+  assert.doesNotMatch(after, /animation|color:/);
+  const motion = css.match(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.stars \.star-half::after \{[^}]*\}/)?.[0] ?? '';
+  assert.match(motion, /animation:\s*star-crush 2\.8s steps\(1, end\) infinite;/);
+  assert.match(css, /@keyframes star-crush \{\s*50%,\s*100% \{\s*clip-path:\s*polygon\(50% -10%, 50% -10%, 50% 12\.5%, 100% 12\.5%,/);
+  assert.doesNotMatch(css, /mask-image|calc-size/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*transition/);
   assert.doesNotMatch(css, /\.star-half[^{]*\{[^}]*transition/);
 });

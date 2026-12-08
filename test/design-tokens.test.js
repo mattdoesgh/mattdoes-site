@@ -56,7 +56,7 @@ test('the build inlines sizes and keeps the polarity colors', () => {
   assert.doesNotMatch(css, /var\(--type-/);
   assert.match(css, /--field:\s*#000000/);
   assert.match(css, /body\[data-polarity="flip"\][\s\S]*--field:\s*#f7c8d8/);
-  assert.match(css, /-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) #f7c8d8/);
+  assert.match(css, /\.stars \{\s*color:\s*#f7c8d8;/);
 });
 
 test('safe-area insets are tokens and the viewport opts in', () => {

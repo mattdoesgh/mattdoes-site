@@ -81,19 +81,15 @@ test('the home prefix is clipped shut until hover', () => {
   assert.doesNotMatch(css, /\.verb-prefix[^{]*\{[^}]*transition/);
   assert.doesNotMatch(css, /\.verb-prefix[^{]*\{[^}]*animation/);
   const frames = [...css.matchAll(/@keyframes\s+([a-z0-9-]+)/g)].map((match) => match[1]);
-  assert.deepEqual(frames, ['wave-travel', 'scene-in']);
+  assert.deepEqual(frames, ['star-crush', 'wave-travel', 'scene-in']);
 });
 
-test('the wordmark is solid type and the stars keep the pink stroke', () => {
+test('the wordmark is solid type and the stars are solid pink', () => {
   const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'station.css'), 'utf8');
-  const support = css.slice(css.indexOf('@supports (-webkit-text-stroke: 0.025em var(--pink))'));
-  assert.ok(support.startsWith('@supports'));
   assert.doesNotMatch(css, /\.mark\b/);
-  assert.match(support, /\.stars\s*\{[^}]*color:\s*var\(--black\);/);
-  assert.match(support, /-webkit-text-fill-color:\s*var\(--black\);/);
-  assert.match(support, /-webkit-text-stroke:\s*0\.025em var\(--pink\);/);
-  assert.match(support, /-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) var\(--pink\);/);
-  assert.match(support, /paint-order:\s*stroke fill;/);
+  assert.match(css, /\.stars \{\s*color:\s*var\(--pink\);\s*\}/);
+  assert.match(css, /body\[data-polarity="flip"\] \.stars \{\s*color:\s*var\(--black\);\s*\}/);
+  assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*-webkit-text-stroke/);
   assert.doesNotMatch(css, /body\[data-polarity="flip"\] \.stars\s*\{[^}]*background/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
   assert.doesNotMatch(css, /\.verb:hover \.verb-prefix,\s*\.verb:focus-visible \.verb-prefix,\s*\.verb:active \.verb-prefix\s*\{[^}]*background-color:\s*#000000;/);
@@ -118,11 +114,9 @@ test('the wordmark is solid type and the stars keep the pink stroke', () => {
   const shipped = fs.readdirSync(distDir).find((name) => /^station\.[0-9a-f]+\.css$/.test(name));
   assert.ok(shipped);
   const built = fs.readFileSync(path.join(distDir, shipped), 'utf8');
-  assert.match(built, /-webkit-text-stroke:\.025em #f7c8d8/);
-  assert.match(built, /-webkit-text-stroke:max\(\.025em,\s*1\.5px\) #f7c8d8/);
-  assert.match(built, /paint-order:stroke fill/);
-  assert.match(built, /calc-size\(fit-content,size \* \.5\)|calc-size\(fit-content, size \* \.5\)/);
-  assert.match(built, /content:"★"/);
+  assert.match(built, /\.stars\{[^}]*color:#f7c8d8/);
+  assert.match(built, /\.stars \.star-half:after\{content:"\*"|\.stars \.star-half::after\{content:"\*"/);
+  assert.doesNotMatch(built, /content:"★"/);
   assert.doesNotMatch(built, /box-shadow:0 0 0/);
   assert.doesNotMatch(built, /\.mark[\s,{]/);
   assert.match(built, /env\(safe-area-inset-bottom/);

@@ -106,17 +106,14 @@ body[data-polarity="flip"] .sign {
   color: var(--black);
 }
 
-/* Stars are black fill with a pink stroke. Small type floors at 1.5px;
-   big type keeps 0.025em. No chip behind them. The wordmark stays the
-   solid color it inherits. No transition. */
-@supports (-webkit-text-stroke: 0.025em var(--pink)) {
-  .stars {
-    color: var(--black);
-    -webkit-text-fill-color: var(--black);
-    -webkit-text-stroke: 0.025em var(--pink);
-    -webkit-text-stroke: max(0.025em, 1.5px) var(--pink);
-    paint-order: stroke fill;
-  }
+/* Stars are solid ASCII in the accent: pink on the field, black on the
+   pink flip field, violet in the ether (ether.css). No transition. */
+.stars {
+  color: var(--pink);
+}
+
+body[data-polarity="flip"] .stars {
+  color: var(--black);
 }
 
 .statement,
@@ -154,8 +151,7 @@ body[data-polarity="flip"] .sign {
   line-height: 1.35;
 }
 
-.preview a,
-.stars {
+.preview a {
   color: inherit;
 }
 
@@ -174,18 +170,18 @@ body[data-polarity="flip"] .sign {
 }
 
 .stars {
-  font-family: var(--body);
+  font-family: var(--mono);
   letter-spacing: var(--track-stars);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-/* Trailing half rating: the left half of ★, clipped to half its own
-   advance so the cut stays centered in whatever font draws the star.
-   0.5em covers browsers without calc-size. The line is the same ★ on
-   the outer box, clipped to a stroke-wide strip that starts at the cut
-   and runs outward. A strip inside the cut covers the top point; at
-   meta size on the pink field that point vanishes and the half reads
-   as a wedge with the line floating beside it. clip-path leaves the
-   inline baseline alone. No transition. */
+/* Trailing half rating: one more ASCII * whose right half is pixel-
+   crushed. The inner glyph is the crisp left half. The outer box draws
+   the same * again, clipped to the right half and cut into eight rows
+   with every other row dropped, so that side reads as crushed pixels.
+   With motion allowed the rows swap every 1.4s, a very slight flicker;
+   with reduced motion they hold still. No transition. */
 .stars .star-half {
   position: relative;
   display: inline-block;
@@ -197,30 +193,36 @@ body[data-polarity="flip"] .sign {
 
 .stars .star-glyph {
   display: inline-block;
-  width: 0.5em;
-  width: calc-size(fit-content, size * 0.5);
   letter-spacing: var(--track-none);
   line-height: 1;
   white-space: nowrap;
   vertical-align: baseline;
-  clip-path: inset(-0.15em 0 -0.15em -0.15em);
+  clip-path: inset(-0.2em 50% -0.2em -0.2em);
 }
 
 .stars .star-half::after {
-  content: "★";
+  content: "*";
   position: absolute;
   left: 0;
   top: 0;
-  width: 200%;
   letter-spacing: var(--track-none);
   line-height: 1;
   white-space: nowrap;
-  color: var(--pink);
-  -webkit-text-fill-color: var(--pink);
-  -webkit-text-stroke: max(0.025em, 1.5px) var(--pink);
-  paint-order: stroke fill;
   pointer-events: none;
-  clip-path: inset(-0.2em calc(50% - max(0.025em, 1.5px)) -0.2em 50%);
+  clip-path: polygon(50% -10%, 100% -10%, 100% 12.5%, 50% 12.5%, 50% 25%, 100% 25%, 100% 37.5%, 50% 37.5%, 50% 50%, 100% 50%, 100% 62.5%, 50% 62.5%, 50% 75%, 100% 75%, 100% 87.5%, 50% 87.5%, 50% 110%, 50% 110%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stars .star-half::after {
+    animation: star-crush 2.8s steps(1, end) infinite;
+  }
+}
+
+@keyframes star-crush {
+  50%,
+  100% {
+    clip-path: polygon(50% -10%, 50% -10%, 50% 12.5%, 100% 12.5%, 100% 25%, 50% 25%, 50% 37.5%, 100% 37.5%, 100% 50%, 50% 50%, 50% 62.5%, 100% 62.5%, 100% 75%, 50% 75%, 50% 87.5%, 100% 87.5%, 100% 110%, 50% 110%);
+  }
 }
 
 .prize-line {

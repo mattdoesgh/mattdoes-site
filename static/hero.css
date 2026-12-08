@@ -216,7 +216,8 @@
 }
 
 .hero .preview .stars {
-  font-family: var(--body);
+  color: var(--pink);
+  font-family: var(--mono);
 }
 
 .hero .preview::before {

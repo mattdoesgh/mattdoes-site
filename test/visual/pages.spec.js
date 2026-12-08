@@ -176,7 +176,7 @@ test('a narrow hover window keeps the dim preview and no row rule', async ({ pag
   const kicker = await page.locator('.verb-kicker').evaluate((el) => getComputedStyle(el).display);
   expect(previewColor).toBe('rgb(138, 150, 162)');
   expect(linkColor).toBe('rgb(138, 150, 162)');
-  expect(starColor).toBe('rgb(138, 150, 162)');
+  expect(starColor).toBe('rgb(247, 200, 216)');
   expect(border).toBe('0px');
   expect(kicker).toBe('none');
 });
@@ -236,6 +236,7 @@ test('a film scene opens and closes without motion', async ({ page }) => {
   await expect(page.locator('#scene-year')).toBeHidden();
   await expect(page.locator('#scene-title')).toHaveText('Heat');
   await expect(page.locator('#scene-rate .stars')).toHaveAttribute('aria-label', '4.5 out of 5 stars');
+  expect(await page.locator('#scene-rate .stars').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(169, 155, 255)');
   const clipped = await page.locator('#scene-title').evaluate((el) => {
     const style = getComputedStyle(el);
     return { width: style.width, position: style.position };

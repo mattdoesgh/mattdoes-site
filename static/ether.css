@@ -94,15 +94,7 @@ body[data-polarity="ether"] .scene-title {
 }
 
 body[data-polarity="ether"] .stars {
-  -webkit-text-stroke-color: var(--violet);
-}
-
-/* The half star's cut line is its own glyph with a pink stroke from
-   station.css. In the ether it takes the same violet as the rest. */
-body[data-polarity="ether"] .stars .star-half::after {
   color: var(--violet);
-  -webkit-text-fill-color: var(--violet);
-  -webkit-text-stroke-color: var(--violet);
 }
 
 body[data-polarity="ether"] .flag {
