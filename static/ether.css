@@ -17,6 +17,9 @@
   font-family: var(--mono);
   font-size: var(--type-ether);
   cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-mask-image: linear-gradient(to bottom, var(--black) 55%, transparent);
   mask-image: linear-gradient(to bottom, var(--black) 55%, transparent);

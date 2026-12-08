@@ -333,10 +333,18 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) run();
   });
+  /* A phone's browser bar fires resize during a pull with the band's
+     width unchanged; only a real change in width relays it out. */
   var resizeTimer = 0;
+  var lastWidth = band.getBoundingClientRect().width;
   window.addEventListener('resize', function () {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(still, 120);
+    resizeTimer = window.setTimeout(function () {
+      var w = band.getBoundingClientRect().width;
+      if (Math.abs(w - lastWidth) < 1) return;
+      lastWidth = w;
+      still();
+    }, 120);
   });
   if (motion.addEventListener) motion.addEventListener('change', function () { still(); run(); });
 

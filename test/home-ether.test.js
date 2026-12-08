@@ -128,3 +128,25 @@ test('a summoning draws only single glyphs, even on a frame stamped before the k
   assert.ok(drawn.length > 1000);
   assert.deepEqual(drawn.filter((ch) => typeof ch !== 'string' || ch.length !== 1), []);
 });
+
+test('a touch drag on the hero drops no wells and a bare resize does not relay out', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8');
+  const move = src.slice(src.indexOf("hero.addEventListener('pointermove'"), src.indexOf("hero.addEventListener('pointerleave'"));
+  assert.match(move, /event\.pointerType === 'touch'[\s\S]*?return;\s*\}/);
+  const down = src.slice(src.indexOf("hero.addEventListener('pointerdown'"), src.indexOf("hero.addEventListener('pointerup'"));
+  assert.match(down, /event\.pointerType === 'touch'\) \{\s*tap = [^;]+;\s*return;/);
+  assert.match(src, /hero\.addEventListener\('pointercancel'/);
+  const up = src.slice(src.indexOf("hero.addEventListener('pointerup'"));
+  assert.match(up, /if \(held > 500\) return;/);
+  assert.match(src, /Math\.abs\(rect\.width - W\) < 1 && Math\.abs\(rect\.height - H\) < 1 && d === dpr\) return;/);
+  const band = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.js'), 'utf8');
+  assert.match(band, /if \(Math\.abs\(w - lastWidth\) < 1\) return;/);
+});
+
+test('the ascii glyphs cannot be selected, but the spell input can', () => {
+  const hero = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.css'), 'utf8');
+  assert.match(hero, /\.hero \{[^}]*user-select:\s*none;[^}]*-webkit-touch-callout:\s*none;[^}]*-webkit-tap-highlight-color:\s*transparent;/);
+  assert.match(hero, /\.hero input \{[^}]*user-select:\s*text;/);
+  const ether = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.css'), 'utf8');
+  assert.match(ether, /\.ether-band \{[^}]*user-select:\s*none;/);
+});

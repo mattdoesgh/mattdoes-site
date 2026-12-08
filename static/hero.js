@@ -812,8 +812,16 @@
     var rect = canvas.getBoundingClientRect();
     return [(event.clientX - rect.left) / cw, (event.clientY - rect.top) / chh];
   }
+  /* A mouse or pen carries a live well and leaves a trail. A finger only
+     marks a tap: a touch that drags is a scroll or a pull, and wells
+     dropped under it flash across the field. */
+  var tap = null;
   hero.addEventListener('pointermove', function (event) {
     if (!cw) return;
+    if (event.pointerType === 'touch') {
+      if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) tap = null;
+      return;
+    }
     var pt = at(event);
     pointer.x = pt[0]; pointer.y = pt[1]; pointer.on = true;
     var now = performance.now();
@@ -821,11 +829,25 @@
     if (now - lastAdd > 260) { lastAdd = now; wells.push({ x: pt[0], y: pt[1], t0: now / 1000, a: 0.35, life: 2.2 }); }
   }, { passive: true });
   hero.addEventListener('pointerleave', function () { pointer.on = false; });
+  hero.addEventListener('pointercancel', function () { pointer.on = false; tap = null; });
   hero.addEventListener('pointerdown', function (event) {
     if (!cw || event.target.closest('a, input')) return;
+    if (event.pointerType === 'touch') {
+      tap = { x: event.clientX, y: event.clientY, t: performance.now() };
+      return;
+    }
     var pt = at(event);
     lastInput = performance.now();
     wells.push({ x: pt[0], y: pt[1], t0: lastInput / 1000, a: 1.1, life: 4 });
+  }, { passive: true });
+  hero.addEventListener('pointerup', function (event) {
+    if (event.pointerType !== 'touch' || !tap || !cw) { tap = null; return; }
+    var held = performance.now() - tap.t;
+    tap = null;
+    if (held > 500) return;
+    var pt = at(event);
+    lastInput = performance.now();
+    wells.push({ x: pt[0], y: pt[1], t0: lastInput / 1000, a: 0.8, life: 3 });
   }, { passive: true });
 
   /* Back from a verb page: start again from a fresh rite. */
@@ -856,7 +878,22 @@
     birthAt = boot;
     wells.push({ x: CX / cw, y: CY / chh, t0: boot / 1000, a: 1.6, life: BIRTH / 1000 });
     sync();
-    window.addEventListener('resize', function () { layout(); if (still.matches) stillFrame(); }, { passive: true });
+    /* A phone's browser bar fires resize while the page is pulled or
+       scrolled, often with the hero's box unchanged. Relaying out then
+       clears the canvas and drops the word stars, which flickers, so it
+       waits a frame and only runs when the box or density really moved. */
+    var sized = 0;
+    window.addEventListener('resize', function () {
+      if (sized) return;
+      sized = window.requestAnimationFrame(function () {
+        sized = 0;
+        var rect = canvas.getBoundingClientRect();
+        var d = Math.min(window.devicePixelRatio || 1, 2);
+        if (Math.abs(rect.width - W) < 1 && Math.abs(rect.height - H) < 1 && d === dpr) return;
+        layout();
+        if (still.matches) stillFrame();
+      });
+    }, { passive: true });
     if (typeof still.addEventListener === 'function') still.addEventListener('change', sync);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
