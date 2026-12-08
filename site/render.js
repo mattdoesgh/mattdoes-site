@@ -36,9 +36,9 @@ const ASCII_STAR = '*';
 
 /**
  * The diary string is ★ plus a trailing ½. It is drawn as ASCII: one *
- * per whole star, and a trailing half is one more * whose right half is
- * pixel-crushed in CSS (a dither mask on that side), so it reads as half
- * without a half-star codepoint.
+ * per whole star, and a trailing half is one more *. The inner glyph is
+ * clipped to its left half in CSS; the outer box redraws the right half
+ * cut into pixel rows, so it reads as half without a half-star codepoint.
  *
  * @param {unknown} stars
  * @returns {string}
@@ -50,7 +50,9 @@ function starGlyphs(stars) {
   const full = half ? value.slice(0, -HALF_MARK.length) : value;
   if ([...full].some((ch) => ch !== FULL_STAR)) return esc(value);
   const whole = ASCII_STAR.repeat([...full].length);
-  const crushed = half ? `<span class="star-half">${ASCII_STAR}</span>` : '';
+  const crushed = half
+    ? `<span class="star-half"><span class="star-glyph">${ASCII_STAR}</span></span>`
+    : '';
   return `${whole}${crushed}`;
 }
 

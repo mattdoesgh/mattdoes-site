@@ -179,41 +179,51 @@ body[data-polarity="flip"] .sign {
 }
 
 /* Trailing half rating: one more ASCII * whose right half is pixel-
-   crushed. Two mask layers: the left half solid, and a 2px checker over
-   the whole glyph, so only the right half loses pixels. With motion
-   allowed the checker steps one pixel every 1.4s, so the crushed half
-   flickers very slightly; with reduced motion it holds still. No
-   transition. */
+   crushed. The inner glyph is the crisp left half. The outer box draws
+   the same * again, clipped to the right half and cut into eight rows
+   with every other row dropped, so that side reads as crushed pixels.
+   With motion allowed the rows swap every 1.4s, a very slight flicker;
+   with reduced motion they hold still. No transition. */
 .stars .star-half {
+  position: relative;
   display: inline-block;
   letter-spacing: var(--track-none);
   line-height: 1;
   white-space: nowrap;
   vertical-align: baseline;
-  -webkit-mask-image:
-    linear-gradient(90deg, var(--black) 50%, transparent 50%),
-    conic-gradient(var(--black) 25%, transparent 0 50%, var(--black) 0 75%, transparent 0);
-  mask-image:
-    linear-gradient(90deg, var(--black) 50%, transparent 50%),
-    conic-gradient(var(--black) 25%, transparent 0 50%, var(--black) 0 75%, transparent 0);
-  -webkit-mask-size: 100% 100%, 4px 4px;
-  mask-size: 100% 100%, 4px 4px;
-  -webkit-mask-repeat: no-repeat, repeat;
-  mask-repeat: no-repeat, repeat;
-  -webkit-mask-position: 0 0, 0 0;
-  mask-position: 0 0, 0 0;
+}
+
+.stars .star-glyph {
+  display: inline-block;
+  letter-spacing: var(--track-none);
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: baseline;
+  clip-path: inset(-0.2em 50% -0.2em -0.2em);
+}
+
+.stars .star-half::after {
+  content: "*";
+  position: absolute;
+  left: 0;
+  top: 0;
+  letter-spacing: var(--track-none);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  clip-path: polygon(50% -10%, 100% -10%, 100% 12.5%, 50% 12.5%, 50% 25%, 100% 25%, 100% 37.5%, 50% 37.5%, 50% 50%, 100% 50%, 100% 62.5%, 50% 62.5%, 50% 75%, 100% 75%, 100% 87.5%, 50% 87.5%, 50% 110%, 50% 110%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .stars .star-half {
-    animation: star-crush 2.8s steps(2, jump-none) infinite;
+  .stars .star-half::after {
+    animation: star-crush 2.8s steps(1, end) infinite;
   }
 }
 
 @keyframes star-crush {
-  to {
-    -webkit-mask-position: 0 0, 2px 0;
-    mask-position: 0 0, 2px 0;
+  50%,
+  100% {
+    clip-path: polygon(50% -10%, 50% -10%, 50% 12.5%, 100% 12.5%, 100% 25%, 50% 25%, 50% 37.5%, 100% 37.5%, 100% 50%, 50% 50%, 50% 62.5%, 100% 62.5%, 100% 75%, 50% 75%, 50% 87.5%, 100% 87.5%, 100% 110%, 50% 110%);
   }
 }
 

@@ -340,7 +340,7 @@ test('posters on promotes data-src and posters off does not fetch', () => {
   assert.equal(hidden.getAttribute('data-src'), heat.poster);
   assert.equal(hidden.hasAttribute('src'), false);
   assert.equal(off.win.document.querySelector('.name')?.textContent, 'Heat');
-  assert.match(off.win.document.querySelector('.meta')?.textContent || '', /★/);
+  assert.match(off.win.document.querySelector('.meta')?.textContent || '', /\*/);
 });
 
 test('a wheel below the overscroll threshold does not switch and one above does, in pixels or lines', () => {
