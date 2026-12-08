@@ -6,9 +6,15 @@
    the heading is drawn here, cut at the same line, still. The canvas
    carries the ether's colors and cell font so the script can read them. */
 
+/* The glyphs are art, not text to copy: no selection, no long-press
+   callout, no tap flash. The spell input still takes text. */
 .hero {
   position: relative;
   flex: 1 1 auto;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   min-height: var(--hero-min);
   margin-top: calc(-1 * var(--space-page-top));
   margin-right: calc(-1 * var(--space-page-right));
@@ -330,4 +336,9 @@ body:has(.hero) .site-footer {
   .hero-prompt {
     padding: var(--space-section) var(--space-page-desk-right) var(--space-md) var(--space-page-desk-left);
   }
+}
+
+.hero input {
+  -webkit-user-select: text;
+  user-select: text;
 }
