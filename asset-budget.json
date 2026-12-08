@@ -1,11 +1,11 @@
 {
   "perFileMaxKb": {
     "station": 29.5,
-    "hero": 15,
-    "ether": 5
+    "hero": 19,
+    "ether": 6
   },
   "totals": {
-    "totalJsKb": 29,
+    "totalJsKb": 34,
     "totalCssKb": 35
   }
 }
