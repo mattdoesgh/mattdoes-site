@@ -34,4 +34,5 @@ test('the desktop sign fits its mono heading inside the row', () => {
   const station = read('static', 'station.css');
   assert.match(tokens, /--type-sign-desk:\s*calc\(var\(--row-size\) \* 0\.69\);/);
   assert.match(station, /\.sign \{\s*font-size: var\(--type-sign-desk\);\s*\}/);
+  assert.match(read('concepts', 'hub.css'), /\.sign \{\s*font-size: var\(--type-sign-desk\);/);
 });
