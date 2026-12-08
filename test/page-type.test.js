@@ -28,3 +28,10 @@ test('the footer marks are pink with the pink hover on the ether pages too', () 
   assert.match(station, /\.socials a \{[^}]*color:\s*var\(--pink\);/);
   assert.match(station, /\.socials a:hover,\s*\.socials a:focus-visible \{[^}]*background:\s*var\(--pink\);/);
 });
+
+test('the desktop sign fits its mono heading inside the row', () => {
+  const tokens = read('site', 'tokens.css');
+  const station = read('static', 'station.css');
+  assert.match(tokens, /--type-sign-desk:\s*calc\(var\(--row-size\) \* 0\.69\);/);
+  assert.match(station, /\.sign \{\s*font-size: var\(--type-sign-desk\);\s*\}/);
+});

@@ -1093,6 +1093,10 @@ body[data-polarity="flip"] .socials a:focus-visible {
     word-break: normal;
   }
 
+  .sign {
+    font-size: var(--type-sign-desk);
+  }
+
   .verb {
     display: flex;
     flex: 0 0 auto;
