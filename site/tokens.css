@@ -53,7 +53,7 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* min(4rem, 28vw) keeps a one-word title inside a narrow window when
      text zoom doubles rem. At a 16px root this matches a 16vw curve. */
-  --type-sign: clamp(min(4rem, 28vw), 16vw, 8.5rem);
+  --type-sign: clamp(1.75rem, 7.2vw, 6rem);
   --type-verb: clamp(2.4rem, 8vw, 4.6rem);
   /* The home name on one line. "matt does" is 4.04em in Anton, so 22.5vw
      leaves the page edges clear. The vh cap holds a short, wide window. */
@@ -89,6 +89,9 @@
   --type-nav: clamp(1.5rem, 4vw, 2.2rem);
   --row-size: clamp(4.5rem, calc((100vw - 5.6rem) / 8.55), 14rem);
   --type-verb-desk: calc(var(--row-size) * 0.7125);
+  /* "matt does letterboxd" is about 12em in mono, so the page sign takes
+     0.69 of the row to keep the same 8.4-row width it had in Anton. */
+  --type-sign-desk: calc(var(--row-size) * 0.69);
   --type-prefix: 1.8em;
   --type-preview-desk: clamp(2.35rem, calc(var(--row-size) * 0.46), 5.6rem);
   --type-stars-desk: 0.82em;

@@ -117,9 +117,7 @@ body[data-polarity="ether"] .scene-source a {
 }
 
 body[data-polarity="ether"] .scene-close:hover,
-body[data-polarity="ether"] .scene-close:focus-visible,
-body[data-polarity="ether"] .socials a:hover,
-body[data-polarity="ether"] .socials a:focus-visible {
+body[data-polarity="ether"] .scene-close:focus-visible {
   background: var(--mint);
   color: var(--black);
 }
@@ -136,10 +134,6 @@ body[data-polarity="ether"] .socials a:focus-visible {
 .ether-rise {
   transition: opacity 0.9s ease-out, filter 0.9s ease-out, transform 0.9s ease-out;
   transition-delay: var(--rise-delay, 0s);
-}
-
-body[data-polarity="ether"] .socials a {
-  color: var(--dim);
 }
 
 @media (min-width: 1024px) {
