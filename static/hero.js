@@ -467,7 +467,7 @@
     /* The birth: nothing but the kernel at first, then a front shaped like
        the domain swells out of it and the field fills in behind. */
     var b = still.matches ? 1 : Math.min(1, Math.max(0, (now - birthAt) / BIRTH));
-    var front = b >= 1 ? -1 : b < 0.12 ? 0 : (1 - Math.pow(1 - (b - 0.12) / 0.88, 3)) * Math.hypot(W, H) * 0.62;
+    var front = b >= 1 ? -1 : b < 0.12 ? 0 : (1 - Math.pow(1 - (b - 0.12) / 0.88, 3)) * Math.hypot(W, H) * 0.8;
     var rmax = cw;
     for (var k0 = 0; k0 < BINS; k0 += 1) if (rho[k0] > rmax) rmax = rho[k0];
 
@@ -520,7 +520,7 @@
         var named = n > 0.3;
 
         if (front >= 0 && !named) {
-          var fr = front * (0.7 + 0.3 * rr / rmax);
+          var fr = front * (0.75 + 0.25 * rr / rmax);
           var here = dist[r * cols + c];
           if (here > fr + chh) continue;
           if (here > fr - chh && Math.random() < 0.6) {
@@ -609,7 +609,7 @@
 
         var v = 0.06 + 0.06 * (Math.sin(wc * 0.13 + t * 0.5) + Math.sin(wr * 0.21 - t * 0.37) + Math.sin((wc + wr) * 0.06 + t * 0.29)) / 3;
         if (below) v += 0.05 * depth;
-        v += d < rr ? 0.04 : -0.015;
+        if (d < rr) v += 0.04;
         v += surge * 0.35 * (0.5 + 0.5 * Math.sin(d * 0.05 + t * 12));
         v += fall;
         v = Math.min(0.999, Math.max(0, v));
