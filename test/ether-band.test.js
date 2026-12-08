@@ -74,9 +74,10 @@ test('the ether pages carry no prompt marks', () => {
   }
 });
 
-test('the half star cut line is violet in the ether', () => {
+test('the ether stars are violet and the half star has no separate cut line', () => {
   const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.css'), 'utf8');
-  assert.match(css, /body\[data-polarity="ether"\] \.stars \.star-half::after \{[^}]*-webkit-text-stroke-color:\s*var\(--violet\)/);
+  assert.match(css, /body\[data-polarity="ether"\] \.stars \{[^}]*-webkit-text-stroke-color:\s*var\(--violet\)/);
+  assert.doesNotMatch(css, /\.star-half::after/);
 });
 
 test('ether.js veils films until they enter the viewport, and nothing when motion is reduced', () => {

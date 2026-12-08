@@ -32,12 +32,13 @@ function starLabel(rating) {
 
 const FULL_STAR = '★';
 const HALF_MARK = '½';
+const ASCII_STAR = '*';
 
 /**
- * The diary string is ★ plus a trailing ½. The fraction is drawn as the
- * left half of a ★ (same glyph, clipped in CSS) so it is not a separate
- * character and does not depend on a half-star codepoint. The outer box
- * carries the cut line; the inner glyph is the clipped fill.
+ * The diary string is ★ plus a trailing ½. It is drawn as ASCII: one *
+ * per whole star, and a trailing half is one more * whose right half is
+ * pixel-crushed in CSS (a dither mask on that side), so it reads as half
+ * without a half-star codepoint.
  *
  * @param {unknown} stars
  * @returns {string}
@@ -48,10 +49,9 @@ function starGlyphs(stars) {
   const half = value.endsWith(HALF_MARK);
   const full = half ? value.slice(0, -HALF_MARK.length) : value;
   if ([...full].some((ch) => ch !== FULL_STAR)) return esc(value);
-  const clipped = half
-    ? `<span class="star-half"><span class="star-glyph">${FULL_STAR}</span></span>`
-    : '';
-  return `${full}${clipped}`;
+  const whole = ASCII_STAR.repeat([...full].length);
+  const crushed = half ? `<span class="star-half">${ASCII_STAR}</span>` : '';
+  return `${whole}${crushed}`;
 }
 
 /**

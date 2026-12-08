@@ -174,53 +174,47 @@ body[data-polarity="flip"] .sign {
 }
 
 .stars {
-  font-family: var(--body);
+  font-family: var(--mono);
   letter-spacing: var(--track-stars);
 }
 
-/* Trailing half rating: the left half of ★, clipped to half its own
-   advance so the cut stays centered in whatever font draws the star.
-   0.5em covers browsers without calc-size. The line is the same ★ on
-   the outer box, clipped to a stroke-wide strip that starts at the cut
-   and runs outward. A strip inside the cut covers the top point; at
-   meta size on the pink field that point vanishes and the half reads
-   as a wedge with the line floating beside it. clip-path leaves the
-   inline baseline alone. No transition. */
+/* Trailing half rating: one more ASCII * whose right half is pixel-
+   crushed. Two mask layers: the left half solid, and a 2px checker over
+   the whole glyph, so only the right half loses pixels. With motion
+   allowed the checker steps one pixel every 1.4s, so the crushed half
+   flickers very slightly; with reduced motion it holds still. No
+   transition. */
 .stars .star-half {
-  position: relative;
   display: inline-block;
   letter-spacing: var(--track-none);
   line-height: 1;
   white-space: nowrap;
   vertical-align: baseline;
+  -webkit-mask-image:
+    linear-gradient(90deg, #000 50%, transparent 50%),
+    conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
+  mask-image:
+    linear-gradient(90deg, #000 50%, transparent 50%),
+    conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
+  -webkit-mask-size: 100% 100%, 4px 4px;
+  mask-size: 100% 100%, 4px 4px;
+  -webkit-mask-repeat: no-repeat, repeat;
+  mask-repeat: no-repeat, repeat;
+  -webkit-mask-position: 0 0, 0 0;
+  mask-position: 0 0, 0 0;
 }
 
-.stars .star-glyph {
-  display: inline-block;
-  width: 0.5em;
-  width: calc-size(fit-content, size * 0.5);
-  letter-spacing: var(--track-none);
-  line-height: 1;
-  white-space: nowrap;
-  vertical-align: baseline;
-  clip-path: inset(-0.15em 0 -0.15em -0.15em);
+@media (prefers-reduced-motion: no-preference) {
+  .stars .star-half {
+    animation: star-crush 2.8s steps(2, jump-none) infinite;
+  }
 }
 
-.stars .star-half::after {
-  content: "★";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 200%;
-  letter-spacing: var(--track-none);
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--pink);
-  -webkit-text-fill-color: var(--pink);
-  -webkit-text-stroke: max(0.025em, 1.5px) var(--pink);
-  paint-order: stroke fill;
-  pointer-events: none;
-  clip-path: inset(-0.2em calc(50% - max(0.025em, 1.5px)) -0.2em 50%);
+@keyframes star-crush {
+  to {
+    -webkit-mask-position: 0 0, 2px 0;
+    mask-position: 0 0, 2px 0;
+  }
 }
 
 .prize-line {

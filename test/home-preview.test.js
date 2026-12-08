@@ -44,12 +44,12 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   assert.equal(preview.querySelector('a')?.textContent, 'Blue Heron');
   assert.equal(preview.querySelector('a')?.getAttribute('href'), 'https://letterboxd.com/mattdoes/film/blue-heron/');
   const stars = preview.querySelector('.stars');
-  assert.equal(stars?.childNodes[0]?.nodeValue, '★★★★');
-  assert.equal(stars?.querySelector('.star-half')?.textContent, '★');
-  assert.equal(stars?.querySelector('.star-half .star-glyph')?.textContent, '★');
-  assert.equal(stars?.querySelector('.star-glyph')?.getAttribute('style'), null);
-  assert.equal(stars?.textContent, '★★★★★');
+  assert.equal(stars?.childNodes[0]?.nodeValue, '****');
+  assert.equal(stars?.querySelector('.star-half')?.textContent, '*');
+  assert.equal(stars?.querySelector('.star-half')?.getAttribute('style'), null);
+  assert.equal(stars?.textContent, '*****');
   assert.equal(stars?.textContent.includes('½'), false);
+  assert.equal(stars?.textContent.includes('★'), false);
   assert.equal(stars?.innerHTML.includes('\u2BE8'), false);
   assert.equal(stars?.getAttribute('style'), null);
   assert.equal(stars?.getAttribute('aria-label'), '4.5 out of 5 stars');
@@ -59,7 +59,7 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   const whole = new JSDOM(home([
     { title: 'Whole', watchedDate: '2026-04-04', stars: '★★★', rating: 3, link: 'https://letterboxd.com/mattdoes/film/whole/' },
   ])).window.document.querySelector('.stars');
-  assert.equal(whole?.textContent, '★★★');
+  assert.equal(whole?.textContent, '***');
   assert.equal(whole?.querySelector('.star-half'), null);
   assert.equal(whole?.getAttribute('aria-label'), '3 out of 5 stars');
 
@@ -70,7 +70,7 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   assert.equal(unrated?.querySelector('.stars'), null);
 });
 
-test('the home movie link has no underline and stars use the pink stroke', () => {
+test('the home movie link has no underline and stars are ASCII with a crushed half', () => {
   const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'station.css'), 'utf8');
   assert.match(css, /\.preview a,\s*\.preview a:hover,\s*\.preview a:focus,\s*\.preview a:focus-visible,\s*\.preview a:active \{\s*text-decoration:\s*none;/);
   assert.match(css, /\.preview a:focus-visible \{\s*outline:\s*var\(--outline-focus\);\s*outline-offset:\s*var\(--outline-offset\);/);
@@ -84,14 +84,16 @@ test('the home movie link has no underline and stars use the pink stroke', () =>
   assert.doesNotMatch(support, /\.mark\b/);
   assert.doesNotMatch(css, /body\[data-polarity="flip"\] \.stars\s*\{[^}]*background/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*width:\s*0\.5em;/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*width:\s*calc-size\(fit-content,\s*size \* 0\.5\);/);
-  assert.match(css, /\.stars \.star-glyph\s*\{[^}]*clip-path:\s*inset\(-0\.15em 0 -0\.15em -0\.15em\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*content:\s*"★";/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*color:\s*var\(--pink\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) var\(--pink\);/);
-  assert.match(css, /\.stars \.star-half::after\s*\{[^}]*clip-path:\s*inset\(-0\.2em calc\(50% - max\(0\.025em,\s*1\.5px\)\) -0\.2em 50%\);/);
-  assert.doesNotMatch(css, /\.stars \.star-half::after\s*\{[^}]*clip-path:\s*inset\(-0\.2em 50% -0\.2em calc\(50% - max\(0\.025em,\s*1\.5px\)\)\);/);
+  assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);/);
+  const half = css.match(/\.stars \.star-half \{[^}]*\}/)?.[0] ?? '';
+  assert.match(half, /mask-image:\s*linear-gradient\(90deg, #000 50%, transparent 50%\),\s*conic-gradient\(/);
+  assert.match(half, /-webkit-mask-image:/);
+  assert.match(half, /mask-size:\s*100% 100%, 4px 4px;/);
+  assert.doesNotMatch(half, /animation/);
+  const motion = css.match(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.stars \.star-half \{[^}]*\}/)?.[0] ?? '';
+  assert.match(motion, /animation:\s*star-crush 2\.8s steps\(2, jump-none\) infinite;/);
+  assert.match(css, /@keyframes star-crush \{\s*to \{[^}]*mask-position:\s*0 0, 2px 0;/);
+  assert.doesNotMatch(css, /\.star-glyph|\.star-half::after/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*transition/);
   assert.doesNotMatch(css, /\.star-half[^{]*\{[^}]*transition/);
 });
