@@ -86,7 +86,7 @@ test('the home movie link has no underline and stars are ASCII with a crushed ha
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
   assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);/);
   const half = css.match(/\.stars \.star-half \{[^}]*\}/)?.[0] ?? '';
-  assert.match(half, /mask-image:\s*linear-gradient\(90deg, #000 50%, transparent 50%\),\s*conic-gradient\(/);
+  assert.match(half, /mask-image:\s*linear-gradient\(90deg, var\(--black\) 50%, transparent 50%\),\s*conic-gradient\(/);
   assert.match(half, /-webkit-mask-image:/);
   assert.match(half, /mask-size:\s*100% 100%, 4px 4px;/);
   assert.doesNotMatch(half, /animation/);

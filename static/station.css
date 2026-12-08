@@ -191,11 +191,11 @@ body[data-polarity="flip"] .sign {
   white-space: nowrap;
   vertical-align: baseline;
   -webkit-mask-image:
-    linear-gradient(90deg, #000 50%, transparent 50%),
-    conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
+    linear-gradient(90deg, var(--black) 50%, transparent 50%),
+    conic-gradient(var(--black) 25%, transparent 0 50%, var(--black) 0 75%, transparent 0);
   mask-image:
-    linear-gradient(90deg, #000 50%, transparent 50%),
-    conic-gradient(#000 25%, transparent 0 50%, #000 0 75%, transparent 0);
+    linear-gradient(90deg, var(--black) 50%, transparent 50%),
+    conic-gradient(var(--black) 25%, transparent 0 50%, var(--black) 0 75%, transparent 0);
   -webkit-mask-size: 100% 100%, 4px 4px;
   mask-size: 100% 100%, 4px 4px;
   -webkit-mask-repeat: no-repeat, repeat;
