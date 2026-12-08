@@ -216,6 +216,7 @@
 }
 
 .hero .preview .stars {
+  color: var(--pink);
   font-family: var(--mono);
 }
 

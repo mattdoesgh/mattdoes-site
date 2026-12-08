@@ -106,17 +106,14 @@ body[data-polarity="flip"] .sign {
   color: var(--black);
 }
 
-/* Stars are black fill with a pink stroke. Small type floors at 1.5px;
-   big type keeps 0.025em. No chip behind them. The wordmark stays the
-   solid color it inherits. No transition. */
-@supports (-webkit-text-stroke: 0.025em var(--pink)) {
-  .stars {
-    color: var(--black);
-    -webkit-text-fill-color: var(--black);
-    -webkit-text-stroke: 0.025em var(--pink);
-    -webkit-text-stroke: max(0.025em, 1.5px) var(--pink);
-    paint-order: stroke fill;
-  }
+/* Stars are solid ASCII in the accent: pink on the field, black on the
+   pink flip field, violet in the ether (ether.css). No transition. */
+.stars {
+  color: var(--pink);
+}
+
+body[data-polarity="flip"] .stars {
+  color: var(--black);
 }
 
 .statement,
@@ -154,8 +151,7 @@ body[data-polarity="flip"] .sign {
   line-height: 1.35;
 }
 
-.preview a,
-.stars {
+.preview a {
   color: inherit;
 }
 

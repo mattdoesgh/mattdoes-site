@@ -94,7 +94,7 @@ body[data-polarity="ether"] .scene-title {
 }
 
 body[data-polarity="ether"] .stars {
-  -webkit-text-stroke-color: var(--violet);
+  color: var(--violet);
 }
 
 body[data-polarity="ether"] .flag {

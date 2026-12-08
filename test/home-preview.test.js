@@ -71,7 +71,7 @@ test('the home preview shows the latest watch with whole, half, or no stars', ()
   assert.equal(unrated?.querySelector('.stars'), null);
 });
 
-test('the home movie link has no underline and stars are ASCII with a crushed half', () => {
+test('the home movie link has no underline and stars are pink ASCII with a crushed half', () => {
   const css = fs.readFileSync(path.join(REPO_ROOT, 'static', 'station.css'), 'utf8');
   assert.match(css, /\.preview a,\s*\.preview a:hover,\s*\.preview a:focus,\s*\.preview a:focus-visible,\s*\.preview a:active \{\s*text-decoration:\s*none;/);
   assert.match(css, /\.preview a:focus-visible \{\s*outline:\s*var\(--outline-focus\);\s*outline-offset:\s*var\(--outline-offset\);/);
@@ -80,9 +80,12 @@ test('the home movie link has no underline and stars are ASCII with a crushed ha
   assert.match(tokens, /--outline-focus:\s*3px solid var\(--focus\);/);
   assert.match(tokens, /--outline-offset:\s*3px;/);
   assert.match(tokens, /--pink:\s*#f7c8d8;/);
-  const support = css.slice(css.indexOf('@supports (-webkit-text-stroke: 0.025em var(--pink))'));
-  assert.match(support, /\.stars\s*\{[^}]*-webkit-text-stroke:\s*max\(0\.025em,\s*1\.5px\) var\(--pink\);/);
-  assert.doesNotMatch(support, /\.mark\b/);
+  assert.match(css, /\.stars \{\s*color:\s*var\(--pink\);\s*\}/);
+  assert.match(css, /body\[data-polarity="flip"\] \.stars \{\s*color:\s*var\(--black\);\s*\}/);
+  assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*-webkit-text-(stroke|fill-color)/);
+  assert.doesNotMatch(css, /\.mark\b/);
+  const hero = fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.css'), 'utf8');
+  assert.match(hero, /\.hero \.preview \.stars \{\s*color:\s*var\(--pink\);/);
   assert.doesNotMatch(css, /body\[data-polarity="flip"\] \.stars\s*\{[^}]*background/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
   assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);/);
