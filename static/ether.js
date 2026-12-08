@@ -1,7 +1,11 @@
 /* The ether band on a verb page: a summoning circle drawn in glyphs. The
    page's word rings it, a star polygon and a thorned sigil turn inside, and
    faint glyphs drift through the field. Every visit draws a new star and a
-   new sigil, and a press on the band summons another. Colors and the cell
+   new sigil, and a press on the band summons another. The circle holds a
+   star domain: the sigil's radial hull seen from its seed, edged in o's,
+   with rays that join the edge to the kernel. A summoning collapses the
+   old circle into a singularity, and the new domain blooms out of it.
+   Colors and the cell
    font come from the canvas's computed style, so the palette stays in
    site/tokens.css. Below the band, each film, cover and title condenses
    out of the field as it comes into view. Reduced motion draws one still
@@ -52,7 +56,8 @@
   var THORN = '+x*#';
   var GLITCH = '#%&@$?!/\\|<>=';
   var FRAME_MS = 50;
-  var SUMMON_MS = 700;
+  var SUMMON_MS = 900;
+  var BINS = 120;
   function rnd() {
     var a = new Uint32Array(1);
     window.crypto.getRandomValues(a);
@@ -165,6 +170,38 @@
     return segs;
   }
 
+  function binOf(a) {
+    var b = Math.floor((((a / (Math.PI * 2)) % 1) + 1) % 1 * BINS);
+    return b >= BINS ? 0 : b;
+  }
+
+  /* Each angle keeps the farthest point of the sigil seen from the
+     kernel, widened and softened, inside the dotted ring. A radius above
+     zero at every angle keeps it a star domain. */
+  function domainOf(sigil, grow) {
+    var hull = new Float32Array(BINS);
+    var soft = new Float32Array(BINS);
+    sigil.forEach(function (g) {
+      for (var i = 0; i <= 6; i++) {
+        var x = g[0] + ((g[2] - g[0]) * i) / 6 - cx;
+        var y = g[1] + ((g[3] - g[1]) * i) / 6 - cy;
+        var at = binOf(Math.atan2(y, x));
+        hull[at] = Math.max(hull[at], Math.sqrt(x * x + y * y));
+      }
+    });
+    for (var b = 0; b < BINS; b++) {
+      var most = 0;
+      for (var k = -4; k <= 4; k++) most = Math.max(most, hull[(b + k + BINS) % BINS]);
+      soft[b] = most;
+    }
+    for (var c = 0; c < BINS; c++) {
+      var sum = 0;
+      for (var j = -3; j <= 3; j++) sum += soft[(c + j + BINS) % BINS];
+      hull[c] = Math.max(cw * 2, Math.min(R * 0.72, (sum / 7) * 1.15 + cw) * grow);
+    }
+    return hull;
+  }
+
   function sigilSegs(spin) {
     var s = R * 0.55;
     var c = Math.cos(spin);
@@ -185,6 +222,12 @@
     var star = starSegs(-spin * 0.6);
     var sigil = sigilSegs(spin * 0.25);
     var reach = cw * 0.6;
+    var grow = motion.matches ? Math.min(1, Math.max(0, (t - SUMMON_MS * 0.5) / (SUMMON_MS * 1.5))) : 1;
+    var edge = domainOf(sigil, grow);
+    var collapse = R * Math.pow(Math.max(0, 1 - t / SUMMON_MS), 1.5);
+    var lanes = rite.n * 3;
+    var lane = (Math.PI * 2) / lanes;
+    var turn = spin * 0.4;
     var layers = { mint: [], violet: [], bone: [], pink: [] };
     var box = band.getBoundingClientRect();
     ctx.clearRect(0, 0, box.width, box.height);
@@ -196,7 +239,11 @@
         var dy = py - cy;
         var d = Math.sqrt(dx * dx + dy * dy);
         var cell = null;
-        if (summoning && d < R * 1.08 && hash(c, r, tick) < 0.35 * (1 - t / SUMMON_MS)) {
+        var theta = Math.atan2(dy, dx);
+        var rim = edge[binOf(theta)];
+        if (summoning && Math.abs(d - collapse) < ch * 0.6 && hash(c, r, tick) < 0.8) {
+          cell = ['pink', hash(r, c, tick) < 0.5 ? '*' : 'o'];
+        } else if (summoning && d < collapse && hash(c, r, tick) < 0.2 * (1 - t / SUMMON_MS)) {
           cell = ['pink', GLITCH.charAt(Math.floor(hash(r, c, tick) * GLITCH.length))];
         } else if (Math.abs(d - R) < ch * 0.5) {
           var ang = Math.atan2(dy, dx) - spin;
@@ -205,6 +252,8 @@
           if (ch0 !== ' ') cell = ['pink', ch0];
         } else if (Math.abs(d - R * 0.8) < ch * 0.35 && d < R) {
           cell = ['violet', '·'];
+        } else if (grow > 0 && Math.abs(d - rim) < ch * 0.4) {
+          cell = ['mint', 'o'];
         } else if (d < R * 0.8) {
           for (var i = 0; i < sigil.length && !cell; i++) {
             if (nearSeg(px, py, sigil[i], reach)) {
@@ -215,6 +264,13 @@
           for (var j = 0; j < star.length && !cell; j++) {
             if (nearSeg(px, py, star[j], reach)) {
               cell = ['violet', slope(star[j][2] - star[j][0], star[j][3] - star[j][1])];
+            }
+          }
+          if (!cell && grow > 0 && d < rim && d > cw * 2) {
+            var u = (theta - turn) / lane;
+            if (Math.abs(u - Math.round(u)) * lane * d < cw * 0.5 && Math.sin(d * 0.08 + now * 0.004) > -0.2) {
+              var ray = Math.round(u) * lane + turn;
+              cell = ['violet', slope(Math.cos(ray), Math.sin(ray))];
             }
           }
         }

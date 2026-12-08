@@ -5,6 +5,17 @@
    summoning is new. Each one grows a fresh sigil and picks a fresh star,
    so no two are the same. The verb links summon before they open. A typed
    spell summons in place and stays in the page; nothing typed leaves it.
+
+   The scene is a star domain: a region with a kernel from which every
+   point is in sight along a straight segment. The kernel is the sigil's
+   seed under the name. As the sigil grows, the domain is its radial hull
+   seen from the seed, so any boundary point joins the kernel by a straight
+   ray, and rays run inward along it. Words burn as stars in the sky, each
+   one a small star domain of its own letters, and fall toward the kernel
+   until the domain swallows them. A press or a passing pointer opens a
+   singularity that pulls the field in. The first load is a birth: the
+   domain swells out of the kernel and the field follows behind its front.
+
    Reduced motion draws one still frame and the links open at once.
    Colors and the cell font come from the computed style, so the palette
    stays in site/tokens.css. */
@@ -36,6 +47,9 @@
   var GLITCH = '01<>/\\|#$%&*+=?!~^';
   var SLOPE = '-\\|/';
   var SUMMON = 1900;
+  var BIRTH = 4600;
+  var BINS = 240;
+  var BLOB = 'oO0@';
   var LINE = 0.46; /* --hero-line */
 
   function rnd() {
@@ -56,6 +70,128 @@
     return a;
   }
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+  function binOf(a) {
+    var b = Math.floor((((a / (Math.PI * 2)) % 1) + 1) % 1 * BINS);
+    return b >= BINS ? 0 : b;
+  }
+
+  /* The star domain of the sigil, seen from its seed. Each angle keeps the
+     farthest point the sigil has reached, mirrored as the sigil is, and
+     the bins are then widened and softened into a blob. A radius above
+     zero at every angle is what makes it a star domain: each point inside
+     joins the kernel by a segment that stays inside. */
+  function domain(sg, P, sc) {
+    var b, k;
+    hull.fill(0);
+    function reach(x, y) {
+      for (var m = -1; m <= 1; m += 2) {
+        var dx = m * x * sc;
+        var dy = y * sc;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var at = binOf(Math.atan2(dy, dx));
+        if (d > hull[at]) hull[at] = d;
+      }
+    }
+    sg.segs.forEach(function (s) {
+      if (s.thorn) {
+        if (s.o > P) return;
+        var g = Math.min(1, (P - s.o) / 18);
+        reach(s.x + Math.cos(s.a) * s.len * g, s.y + Math.sin(s.a) * s.len * g);
+        return;
+      }
+      for (var i = 0; i < s.pts.length && s.pts[i].o <= P; i += 1) reach(s.pts[i].x, s.pts[i].y);
+    });
+    for (b = 0; b < BINS; b += 1) {
+      var most = 0;
+      for (k = -6; k <= 6; k += 1) most = Math.max(most, hull[(b + k + BINS) % BINS]);
+      spare[b] = most;
+    }
+    for (var pass = 0; pass < 2; pass += 1) {
+      for (b = 0; b < BINS; b += 1) {
+        var sum = 0;
+        for (k = -4; k <= 4; k += 1) sum += spare[(b + k + BINS) % BINS];
+        hull[b] = sum / 9;
+      }
+      spare.set(hull);
+    }
+    /* Inside the inner ring. The smaller of two star domains about one
+       kernel is still one. */
+    var cap = ((sc * 220) / 0.92) * 0.86 - chh;
+    for (b = 0; b < BINS; b += 1) rho[b] = Math.max(cw * 3, Math.min(cap, spare[b] * 1.1 + cw * 2));
+  }
+
+  /* Live singularities. Each swells and fades over its life; the pointer
+     carries one of its own while it is over the hero. */
+  function wellsAt(t) {
+    var live = [];
+    wells = wells.filter(function (w) { return t - w.t0 < w.life; });
+    wells.forEach(function (w) {
+      var age = Math.max(0, t - w.t0);
+      live.push({ x: w.x, y: w.y, s: w.a * Math.pow(Math.sin((Math.PI * age) / w.life), 0.7), age: age });
+    });
+    if (pointer.on && !still.matches) live.push({ x: pointer.x, y: pointer.y, s: 0.75, age: t });
+    return live;
+  }
+
+  /* A word as a star: its letters run out from a center along four arms,
+     or eight for a short word, so each is a small star domain of its own.
+     It falls along its ray toward the kernel until the domain takes it. */
+  function spawnStar(t, settled) {
+    var w = pick(cur.sky).slice(0, 9);
+    var L = w.length + 1;
+    var lo = RMAX * 1.04;
+    for (var tries = 0; tries < 12; tries += 1) {
+      var a = rnd() * Math.PI * 2;
+      var ca = Math.cos(a);
+      var sa = Math.sin(a);
+      var lim = Infinity;
+      if (ca > 1e-3) lim = Math.min(lim, (W - cw * L - CX) / ca);
+      if (ca < -1e-3) lim = Math.min(lim, (CX - cw * L) / -ca);
+      if (sa > 1e-3) lim = Math.min(lim, (H - chh * (L * 0.6 + 1) - CY) / sa);
+      if (sa < -1e-3) lim = Math.min(lim, (CY - chh * (L * 0.6 + 1)) / -sa);
+      if (lim < lo + chh) continue;
+      var life = 16 + rnd() * 14;
+      return { w: w, a: a, d0: lo + rnd() * (lim - lo), t0: t - (settled ? rnd() * life * 0.6 : 0), life: life, ph: rnd() * 6.28, arms: w.length <= 5 ? 8 : 4 };
+    }
+    return null;
+  }
+
+  var ARMS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  function skyCells(t) {
+    var map = {};
+    var want = Math.max(3, Math.min(8, Math.round((cols * rows) / 1000)));
+    var settled = !stars.length;
+    for (var tries = 0; stars.length < want && tries < want; tries += 1) {
+      var s0 = spawnStar(t, settled);
+      if (s0) stars.push(s0);
+    }
+    stars = stars.filter(function (s) {
+      var f = (t - s.t0) / s.life;
+      if (f >= 1) return false;
+      f = Math.max(0, f);
+      var edge = rho[binOf(s.a)] + cw * 2;
+      var d = s.d0 - (s.d0 - edge) * Math.pow(f, 1.7);
+      var c0 = Math.floor((CX + Math.cos(s.a) * d) / cw);
+      var r0 = Math.floor((CY + Math.sin(s.a) * d) / chh);
+      var grow = Math.min(1, f * 5) * (f > 0.85 ? (1 - f) / 0.15 : 1);
+      var len = Math.ceil(s.w.length * grow);
+      function put(cc, rr, ch, alpha, core) {
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows || ch === ' ') return;
+        var under = rr > water;
+        map[rr * cols + cc] = { ch: ch, color: core ? PINK : under ? MINT : BONE, alpha: alpha * (under ? 0.5 : 1) };
+      }
+      put(c0, r0, Math.sin(t * 3 + s.ph) > 0.3 ? '*' : '+', 0.95, true);
+      for (var k = 0; k < s.arms; k += 1) {
+        var dx = ARMS[k][0];
+        var dy = ARMS[k][1];
+        var reach = dy ? Math.ceil(len * 0.6) : len;
+        for (var i = 1; i <= reach; i += 1) put(c0 + dx * i, r0 + dy * i, s.w[i - 1], 0.9 * (1 - (i - 1) / (s.w.length + 2)), false);
+      }
+      return true;
+    });
+    return map;
+  }
 
   /* A sigil: thorned branches from a seed, mirrored left and right. */
   function makeSigil(seed) {
@@ -136,6 +272,8 @@
       ringA: kind === 'spell' ? word + ' + ' : shuffle(WORDS).join(' + ') + ' + ',
       ringB: kind === 'spell' ? word.split('').reverse().join('') + ' · ' + omen + ' · ' : shuffle(WORDS).join(' · ') + ' · ',
       sig: makeSigil(1 + Math.floor(rnd() * 2147483645)),
+      sky: kind === 'spell' ? [word, word, omen].concat(WORDS) : WORDS.slice(),
+      rays: dir * (0.02 + rnd() * 0.03),
       spin: (rnd() - 0.5) * 0.09,
       s1: dir * (0.03 + rnd() * 0.06),
       s2: -dir * (0.04 + rnd() * 0.07),
@@ -144,9 +282,14 @@
   }
 
   var fontPx, cw, chh, cols, rows, water, ratio, W, H, CX, CY, RMAX, dpr;
-  var dist, ang, starData, sigData;
+  var dist, ang, bin, starData, sigData;
   var floats = [];
-  var ripples = [];
+  var wells = [];
+  var stars = [];
+  var hull = new Float32Array(BINS);
+  var rho = new Float32Array(BINS);
+  var spare = new Float32Array(BINS);
+  var birthAt = -1e9;
   var pointer = { x: -999, y: -999, on: false };
   var cur = rite('matt does', 'home');
   var prev = cur;
@@ -226,15 +369,17 @@
     water = Math.floor(rows * LINE);
     CX = W / 2; CY = (water + 0.5) * chh;
     RMAX = Math.min(W * 0.47, H * 0.44);
-    dist = new Float32Array(cols * rows); ang = new Float32Array(cols * rows);
+    dist = new Float32Array(cols * rows); ang = new Float32Array(cols * rows); bin = new Uint16Array(cols * rows);
     for (var r = 0; r < rows; r += 1) {
       for (var c = 0; c < cols; c += 1) {
         var dx = (c + 0.5) * cw - CX;
         var dy = (r + 0.5) * chh - CY;
         dist[r * cols + c] = Math.hypot(dx, dy);
         ang[r * cols + c] = Math.atan2(dy, dx);
+        bin[r * cols + c] = binOf(ang[r * cols + c]);
       }
     }
+    stars = [];
     star.width = sig.width = cols; star.height = sig.height = rows;
     cur.mask = textMask(cur.word);
     prev.mask = prev === cur ? cur.mask : textMask(prev.word);
@@ -270,6 +415,7 @@
     gctx.translate(CX, CY);
     gctx.scale(sc, sc);
     strokeSigil(gctx, r.sig, P, (cw * 1.15) / sc);
+    domain(r.sig, P, sc);
     starData = sctx.getImageData(0, 0, cols, rows).data;
     sigData = gctx.getImageData(0, 0, cols, rows).data;
   }
@@ -318,11 +464,19 @@
     var mFrom = prev.mask;
     var mTo = cur.mask;
 
+    /* The birth: nothing but the kernel at first, then a front shaped like
+       the domain swells out of it and the field fills in behind. */
+    var b = still.matches ? 1 : Math.min(1, Math.max(0, (now - birthAt) / BIRTH));
+    var front = b >= 1 ? -1 : b < 0.12 ? 0 : (1 - Math.pow(1 - (b - 0.12) / 0.88, 3)) * Math.hypot(W, H) * 0.62;
+    var rmax = cw;
+    for (var k0 = 0; k0 < BINS; k0 += 1) if (rho[k0] > rmax) rmax = rho[k0];
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.font = fontPx + 'px ' + CELL_FONT;
     ctx.textBaseline = 'top';
-    var live = ripples.filter(function (rp) { return t - rp.t0 < 6; });
+    var pull = wellsAt(t);
+    var sky = skyCells(t);
 
     var words = {};
     floats.forEach(function (f) {
@@ -338,9 +492,12 @@
     var rot2 = t * (cur.s2 + Math.sign(cur.s2) * surge * 2.2);
     var R1 = RMAX * 0.98 * scale;
     var R2 = RMAX * 0.86 * scale;
-    var R3 = RMAX * 0.92 * scale;
-    var R4 = RMAX * 0.7 * scale;
     var half = chh * 0.5;
+    var lanes = shown.n * 4;
+    var lane = (Math.PI * 2) / lanes;
+    var turn = t * shown.rays;
+    var faint = shown.fate === 'unanswered' ? 0.5 : 1;
+    var aspect = ratio * 0.55;
 
     for (var r = 0; r < rows; r += 1) {
       var y = r * chh;
@@ -353,32 +510,68 @@
         var x = c * cw;
         var cc = Math.min(cols - 1, Math.max(0, c + wob));
         var si = r * cols + cc;
+        var d = dist[si];
+        var a = ang[si];
+        var rr = rho[bin[si]] * (1 + 0.035 * Math.sin(a * shown.n + t * 0.9));
 
-        var wd = words[r * cols + c];
-        if (wd && wd.ch !== ' ') { glyph(wd.ch, x, y, wd.under ? MINT : BONE, wd.under ? 0.45 : 0.98); continue; }
+        /* The name is the kernel, there from the first frame. */
+        var n = mode === 'summon' ? mFrom[si] * (1 - blend) + mTo[si] * blend : mTo[si];
+        n *= fade;
+        var named = n > 0.3;
 
-        if (r === water) {
-          var sw = Math.sin(c * 0.35 - t * 1.6) + Math.sin(c * 0.11 + t * 0.7) + surge * 2 * Math.sin(c * 0.9 - t * 9);
-          glyph(sw > 0.6 ? '~' : sw > -0.6 ? '-' : '_', x, y, PINK, 0.9);
-          continue;
-        }
-
-        if (pointer.on && !still.matches) {
-          var gd = Math.hypot(c - pointer.x, (r - pointer.y) * ratio * 0.55);
-          if (gd < 5 && Math.random() < 0.55 * (1 - gd / 5)) {
-            glyph(GLITCH[(Math.random() * GLITCH.length) | 0], x, y, Math.random() < 0.3 ? PINK : MINT, 0.9);
+        if (front >= 0 && !named) {
+          var fr = front * (0.7 + 0.3 * rr / rmax);
+          var here = dist[r * cols + c];
+          if (here > fr + chh) continue;
+          if (here > fr - chh && Math.random() < 0.6) {
+            glyph(Math.random() < 0.5 ? '*' : '+', x, y, Math.random() < 0.4 ? PINK : BONE, 0.9 * dim);
             continue;
           }
         }
 
-        var n = mode === 'summon' ? mFrom[si] * (1 - blend) + mTo[si] * blend : mTo[si];
-        n *= fade;
-        if (n > 0.3) {
+        var wd = words[r * cols + c];
+        if (wd && wd.ch !== ' ') { glyph(wd.ch, x, y, wd.under ? MINT : BONE, wd.under ? 0.45 : 0.98); continue; }
+
+        /* Singularities: inside a horizon the void, at its rim a ring, and
+           around it the field is drawn in and turned. */
+        var wc = c;
+        var wr = r;
+        var fall = 0;
+        var hole = false;
+        var rim = 0;
+        for (var q = 0; q < pull.length; q += 1) {
+          var wl = pull[q];
+          var ox = c - wl.x;
+          var oy = (r - wl.y) * aspect;
+          if (ox > 24 || ox < -24 || oy > 24 || oy < -24) continue;
+          var dd = Math.sqrt(ox * ox + oy * oy) || 0.001;
+          var hz = wl.s * 1.6;
+          if (dd < hz) { hole = true; break; }
+          if (dd - hz < 0.8 && wl.s > rim) rim = wl.s;
+          var tug = (wl.s * 6) / (dd + 2);
+          var tw = (wl.s * 2.2) / (dd * 0.4 + 1);
+          wc += ((ox - oy * tw) / dd) * tug;
+          wr += ((oy + ox * tw) / dd) * tug / aspect;
+          fall += wl.s * 0.5 * Math.max(0, Math.cos((dd + wl.age * 9) * 0.7)) * Math.exp(-(dd - hz) * 0.15);
+        }
+        if (!named && hole) continue;
+        if (!named && rim) { glyph('o', x, y, PINK, (0.4 + rim * 0.4) * dim); continue; }
+
+        if (r === water) {
+          var sw = Math.sin(wc * 0.35 - t * 1.6) + Math.sin(wc * 0.11 + t * 0.7) + surge * 2 * Math.sin(Math.abs(c - CX / cw) * 0.9 + t * 9);
+          glyph(sw > 0.6 ? '~' : sw > -0.6 ? '-' : '_', x, y, PINK, 0.9);
+          continue;
+        }
+
+        if (named) {
           var nch = RAMP[Math.min(RAMP.length - 1, 6 + Math.floor(n * 6))];
           if (mode === 'summon' && blend > 0 && blend < 1 && Math.random() < 0.35) nch = GLITCH[(Math.random() * GLITCH.length) | 0];
           glyph(nch, x, y, PINK, below ? 0.35 + n * 0.3 : 0.97);
           continue;
         }
+
+        var sk = sky[r * cols + c];
+        if (sk) { glyph(sk.ch, x, y, sk.color, sk.alpha); continue; }
 
         var gG = sigData[si * 4 + 3];
         var gR = starData[si * 4 + 3];
@@ -387,10 +580,8 @@
           continue;
         }
         if (gG > 70) { glyph(slope(sigData, cc, r), x, y, BONE, (0.5 + (gG / 255) * 0.5) * dim); continue; }
-        if (gR > 70) { glyph(slope(starData, cc, r), x, y, VIOLET, (0.45 + (gR / 255) * 0.5) * dim * (shown.fate === 'unanswered' ? 0.5 : 1)); continue; }
+        if (gR > 70) { glyph(slope(starData, cc, r), x, y, VIOLET, (0.45 + (gR / 255) * 0.5) * dim * faint); continue; }
 
-        var d = dist[si];
-        var a = ang[si];
         var outer = Math.abs(d - R1) < half;
         if (outer || Math.abs(d - R2) < half) {
           var txt = outer ? cur.ringA : cur.ringB;
@@ -398,19 +589,30 @@
           if (idx < 0) idx += txt.length;
           if (txt[idx] !== ' ') { glyph(txt[idx], x, y, outer ? PINK : VIOLET, 0.85 * dim); continue; }
         }
-        if (Math.abs(d - R3) < half * 0.7 || Math.abs(d - R4) < half * 0.7) { glyph('·', x, y, VIOLET, 0.45 * (below ? 0.6 : 1)); continue; }
 
-        var v = 0.06 + 0.06 * (Math.sin(c * 0.13 + t * 0.5) + Math.sin(r * 0.21 - t * 0.37) + Math.sin((c + r) * 0.06 + t * 0.29)) / 3;
-        if (below) v += 0.05 * depth;
-        v += surge * 0.35 * (0.5 + 0.5 * Math.sin(d * 0.05 - t * 12));
-        for (var q = 0; q < live.length; q += 1) {
-          var rp = live[q];
-          var age = t - rp.t0;
-          var dd = Math.hypot(c - rp.x, (r - rp.y) * ratio * 0.55);
-          var front = age * 16;
-          v += rp.a * 0.7 * Math.exp(-age * 0.7) * Math.max(0, Math.cos((dd - front) * 0.6)) * Math.exp(-Math.abs(dd - front) * 0.12);
+        /* The domain's edge, a blob of o's, and the rays inside it that
+           join each edge point to the kernel, pulsing inward. */
+        if (Math.abs(d - rr) < half * 0.8) {
+          var bi = Math.floor((Math.sin(a * shown.n * 1.5 - t * 1.1) * 0.5 + 0.5) * 3.99);
+          glyph(BLOB[bi], x, y, MINT, 0.7 * dim * faint);
+          continue;
         }
-        v = Math.min(0.999, v);
+        if (d < rr && d > Math.max(cw * 4, rr * 0.15)) {
+          var u = (a - turn) / lane;
+          if (Math.abs(u - Math.round(u)) * lane * d < cw * 0.55) {
+            var beat = 0.5 + 0.5 * Math.sin(d * 0.06 + t * 3.2);
+            var la = ((Math.round(u) * lane + turn) % Math.PI + Math.PI) % Math.PI;
+            glyph(SLOPE[Math.round(la / (Math.PI / 4)) % 4], x, y, VIOLET, (0.16 + 0.4 * beat) * dim * faint);
+            continue;
+          }
+        }
+
+        var v = 0.06 + 0.06 * (Math.sin(wc * 0.13 + t * 0.5) + Math.sin(wr * 0.21 - t * 0.37) + Math.sin((wc + wr) * 0.06 + t * 0.29)) / 3;
+        if (below) v += 0.05 * depth;
+        v += d < rr ? 0.04 : -0.015;
+        v += surge * 0.35 * (0.5 + 0.5 * Math.sin(d * 0.05 + t * 12));
+        v += fall;
+        v = Math.min(0.999, Math.max(0, v));
         var ch = RAMP[Math.floor(v * RAMP.length)];
         if (ch !== ' ') glyph(ch, x, y, MINT, 0.18 + v * 0.62);
       }
@@ -425,10 +627,10 @@
     if (now - lastFrame > 33) {
       lastFrame = now;
       if (now - lastInput > 3200 && now > nextAuto && mode !== 'summon') {
-        ripples.push({ x: rnd() * cols, y: water + (rnd() - 0.3) * rows * 0.4, t0: now / 1000, a: 0.6 });
-        nextAuto = now + 2400;
+        wells.push({ x: rnd() * cols, y: water + (rnd() - 0.3) * rows * 0.4, t0: now / 1000, a: 0.7, life: 4.5 });
+        nextAuto = now + 3600;
       }
-      while (ripples.length > 16) ripples.shift();
+      while (wells.length > 10) wells.shift();
       draw(now / 1000, now);
     }
     run();
@@ -451,7 +653,9 @@
     mode = 'summon';
     summonAt = performance.now();
     onDone = done || null;
-    ripples.push({ x: CX / cw, y: CY / chh, t0: summonAt / 1000, a: 1.4 });
+    wells.push({ x: CX / cw, y: CY / chh, t0: summonAt / 1000, a: 1.4, life: 3 });
+    /* Half the sky makes room for stars of the new words. */
+    stars = stars.slice(0, Math.floor(stars.length / 2));
     run();
   }
 
@@ -614,14 +818,14 @@
     pointer.x = pt[0]; pointer.y = pt[1]; pointer.on = true;
     var now = performance.now();
     lastInput = now;
-    if (now - lastAdd > 150) { lastAdd = now; ripples.push({ x: pt[0], y: pt[1], t0: now / 1000, a: 0.5 }); }
+    if (now - lastAdd > 260) { lastAdd = now; wells.push({ x: pt[0], y: pt[1], t0: now / 1000, a: 0.35, life: 2.2 }); }
   }, { passive: true });
   hero.addEventListener('pointerleave', function () { pointer.on = false; });
   hero.addEventListener('pointerdown', function (event) {
     if (!cw || event.target.closest('a, input')) return;
     var pt = at(event);
     lastInput = performance.now();
-    ripples.push({ x: pt[0], y: pt[1], t0: lastInput / 1000, a: 1.1 });
+    wells.push({ x: pt[0], y: pt[1], t0: lastInput / 1000, a: 1.1, life: 4 });
   }, { passive: true });
 
   /* Back from a verb page: start again from a fresh rite. */
@@ -649,6 +853,8 @@
     hero.setAttribute('data-drawn', '');
     layout();
     boot = performance.now();
+    birthAt = boot;
+    wells.push({ x: CX / cw, y: CY / chh, t0: boot / 1000, a: 1.6, life: BIRTH / 1000 });
     sync();
     window.addEventListener('resize', function () { layout(); if (still.matches) stillFrame(); }, { passive: true });
     if (typeof still.addEventListener === 'function') still.addEventListener('change', sync);
