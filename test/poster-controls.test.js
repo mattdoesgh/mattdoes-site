@@ -68,7 +68,7 @@ test('watching renders posters on and across, and other pages do not', () => {
   assert.equal(axis.querySelector('.axis-down')?.textContent, 'down');
   assert.equal(doc.querySelector('.poster-sizer'), null);
   assert.match(css, /\.poster-controls\s*\{[^}]*flex-direction:\s*column/);
-  assert.match(css, /\.poster-switch\s*\{[^}]*font-family:\s*var\(--body\)/);
+  assert.match(css, /\.poster-switch\s*\{[^}]*font-family:\s*var\(--mono\)/);
   assert.match(css, /\.poster-switch\s*\{[^}]*font-size:\s*var\(--type-setting\)/);
   const tokens = fs.readFileSync(path.join(REPO_ROOT, 'site', 'tokens.css'), 'utf8');
   assert.match(tokens, /--hit-pad:\s*calc\(var\(--hit-setting\) - var\(--type-setting\) - var\(--space-phone-row\)\)/);

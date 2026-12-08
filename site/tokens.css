@@ -53,7 +53,7 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* min(4rem, 28vw) keeps a one-word title inside a narrow window when
      text zoom doubles rem. At a 16px root this matches a 16vw curve. */
-  --type-sign: clamp(min(4rem, 28vw), 16vw, 8.5rem);
+  --type-sign: clamp(1.75rem, 7.2vw, 6rem);
   --type-verb: clamp(2.4rem, 8vw, 4.6rem);
   /* The home name on one line. "matt does" is 4.04em in Anton, so 22.5vw
      leaves the page edges clear. The vh cap holds a short, wide window. */

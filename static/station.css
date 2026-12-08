@@ -38,7 +38,7 @@ body {
   padding-left: var(--space-page-left);
   background-color: var(--field);
   color: var(--ink);
-  font-family: var(--body);
+  font-family: var(--mono);
   font-size: var(--type-body);
   line-height: 1.5;
 }
@@ -83,7 +83,7 @@ main {
 .verb,
 .contact a,
 .prize-line a {
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   text-transform: none;
   line-height: 0.9;
@@ -297,7 +297,7 @@ body[data-polarity="flip"] .sign {
   margin: var(--space-0);
   min-width: 0;
   max-width: 100%;
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   font-size: var(--type-verb);
   line-height: 0.9;
@@ -337,7 +337,7 @@ body[data-polarity="flip"] .sign {
     display: block;
     margin: var(--space-kicker);
     color: var(--pink);
-    font-family: var(--display);
+    font-family: var(--mono);
     font-size: var(--type-kicker);
     line-height: 1.2;
   }
@@ -428,7 +428,7 @@ body[data-polarity="flip"] .verb {
 .contact h2,
 .players h2 {
   margin: var(--space-heading);
-  font-family: var(--display);
+  font-family: var(--mono);
   font-size: var(--type-contact-heading);
   font-weight: var(--weight-regular);
   text-transform: uppercase;
@@ -479,7 +479,7 @@ body[data-polarity="flip"] .verb {
 
 .total-num {
   color: var(--pink);
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   font-size: var(--type-total);
   line-height: 0.9;
@@ -506,7 +506,7 @@ body[data-polarity="flip"] .total-num {
 .total-label {
   position: relative;
   color: var(--pink);
-  font-family: var(--body);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   font-size: var(--type-total-label);
   line-height: 1;
@@ -559,7 +559,7 @@ body[data-polarity="flip"] .total-label {
   border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  font-family: var(--body);
+  font-family: var(--mono);
   font-size: var(--type-setting);
   font-weight: var(--weight-regular);
   letter-spacing: var(--track-label);
@@ -764,7 +764,7 @@ html[data-posters="off"] .axis-across {
 
 .film .name,
 .scene-title {
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   text-transform: uppercase;
   font-size: var(--type-title);
@@ -854,7 +854,7 @@ html[data-posters="off"] .axis-across {
   border-radius: var(--radius);
   background: transparent;
   color: inherit;
-  font-family: var(--display);
+  font-family: var(--mono);
   font-size: var(--type-meta);
   font-weight: var(--weight-regular);
   letter-spacing: var(--track-label);
@@ -950,7 +950,7 @@ html[data-posters="off"] .axis-across {
 
 .scene-source a {
   color: inherit;
-  font-family: var(--display);
+  font-family: var(--mono);
   font-size: var(--type-meta);
   letter-spacing: var(--track-label);
   text-decoration: none;
@@ -1167,7 +1167,7 @@ body[data-polarity="flip"] .socials a:focus-visible {
     align-self: flex-end;
     max-width: min(100%, 28ch);
     color: var(--pink);
-    font-family: var(--display);
+    font-family: var(--mono);
     font-size: var(--type-preview-desk);
     line-height: 0.95;
     text-align: right;
@@ -1428,7 +1428,7 @@ html.is-holding {
   padding-left: var(--space-page-left);
   pointer-events: none;
   opacity: 0;
-  font-family: var(--body);
+  font-family: var(--mono);
   font-size: var(--type-flag);
   letter-spacing: var(--track-label);
   text-transform: uppercase;

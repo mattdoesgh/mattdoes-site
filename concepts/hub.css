@@ -38,7 +38,7 @@ body {
   padding-left: var(--space-page-left);
   background: var(--field);
   color: var(--ink);
-  font-family: var(--body);
+  font-family: var(--mono);
   font-size: var(--type-body);
   line-height: 1.45;
 }
@@ -90,7 +90,7 @@ main {
 
 .sign,
 .verb {
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   letter-spacing: var(--track-none);
 }
@@ -161,7 +161,7 @@ main {
   align-items: center;
   width: 100%;
   min-width: 0;
-  font-family: var(--display);
+  font-family: var(--mono);
   font-weight: var(--weight-regular);
   font-size: var(--type-title);
   line-height: 1.7;
