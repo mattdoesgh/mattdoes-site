@@ -88,7 +88,7 @@ test('the home movie link has no underline and stars are pink ASCII with a crush
   assert.match(hero, /\.hero \.preview \.stars \{\s*color:\s*var\(--pink\);/);
   assert.doesNotMatch(css, /body\[data-polarity="flip"\] \.stars\s*\{[^}]*background/);
   assert.doesNotMatch(css, /\.stars[^{]*\{[^}]*box-shadow/);
-  assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);/);
+  assert.match(css, /\.stars \{\s*font-family:\s*var\(--mono\);[^}]*user-select:\s*none;/);
   assert.match(css, /\.stars \.star-glyph\s*\{[^}]*clip-path:\s*inset\(-0\.2em 50% -0\.2em -0\.2em\);/);
   const after = css.match(/\.stars \.star-half::after \{[^}]*\}/)?.[0] ?? '';
   assert.match(after, /content:\s*"\*";/);

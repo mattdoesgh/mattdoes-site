@@ -172,6 +172,8 @@ body[data-polarity="flip"] .stars {
 .stars {
   font-family: var(--mono);
   letter-spacing: var(--track-stars);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Trailing half rating: one more ASCII * whose right half is pixel-
