@@ -891,10 +891,12 @@ test('unshared: the skip link focuses the tracklist and a hovered cover shows it
     }
     return { violet, black };
   };
+  /* The fixture cover is black at its edge. A white one shows the band. */
+  await tile.locator('img').evaluate((el) => { el.style.cssText = 'padding: 20px; background: white;'; });
   await page.mouse.move(0, 0);
-  expect((await edge()).violet).toBe(0);
+  expect(await edge()).toEqual({ violet: 0, black: 0 });
   await tile.hover();
-  expect((await edge()).violet).toBe(2);
+  expect(await edge()).toEqual({ violet: 2, black: 0 });
   await page.keyboard.press('Shift+Tab');
   await tile.focus();
   expect(await edge(), 'the focus ring wins while hovered and has a black band inside it').toEqual({ violet: 3, black: 3 });
