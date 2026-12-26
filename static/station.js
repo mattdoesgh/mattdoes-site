@@ -182,7 +182,7 @@
       else closeBtn.focus();
       /* A phone scrolls the panel, a wide window the copy. A closed dialog
          has no scroll box, so this waits until it is open. */
-      titleEl.parentNode.scrollTop = dialog.querySelector('.scene-panel').scrollTop = 0;
+      titleEl.parentNode.scrollTop = stillEl.parentNode.scrollTop = 0;
       if (push) history.pushState({ scene: currentId }, '');
     }
 

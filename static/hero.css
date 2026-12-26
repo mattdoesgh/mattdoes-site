@@ -188,10 +188,6 @@
   color: var(--pink);
 }
 
-.hero .home-suno-sign a::before {
-  color: var(--bone);
-}
-
 .hero .verb:hover,
 .hero .verb:focus-visible,
 .hero .home-suno-sign a:hover,

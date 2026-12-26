@@ -637,7 +637,7 @@
   }
 
   function run() {
-    if (!frame && visible && !still.matches) frame = window.requestAnimationFrame(tick);
+    if (!frame && visible && !still.matches) frame = requestAnimationFrame(tick);
   }
 
   function stillFrame() {
@@ -875,7 +875,7 @@
   }, { passive: true });
 
   /* Back from a verb page: start again from a fresh rite. */
-  window.addEventListener('pageshow', function (event) {
+  addEventListener('pageshow', function (event) {
     if (!event.persisted || !cw) return;
     clearNav();
     onDone = null;
@@ -888,7 +888,7 @@
 
   function sync() {
     if (still.matches) {
-      if (frame) window.cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       frame = 0;
       stillFrame();
     } else {
@@ -911,7 +911,7 @@
     var sized = 0;
     function resized() {
       if (sized) return;
-      sized = window.requestAnimationFrame(function () {
+      sized = requestAnimationFrame(function () {
         sized = 0;
         var rect = canvas.getBoundingClientRect();
         var d = Math.min(window.devicePixelRatio || 1, 2);
@@ -920,7 +920,7 @@
         if (still.matches) stillFrame();
       });
     }
-    window.addEventListener('resize', resized);
+    addEventListener('resize', resized);
     if (window.ResizeObserver) new ResizeObserver(resized).observe(canvas);
     if (typeof still.addEventListener === 'function') still.addEventListener('change', sync);
     if ('IntersectionObserver' in window) {

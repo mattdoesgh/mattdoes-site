@@ -1185,12 +1185,6 @@ body[data-polarity="flip"] .socials a:focus-visible {
     font-size: var(--type-prefix);
   }
 
-  .verb:hover,
-  .verb:focus-visible {
-    background: var(--pink);
-    color: var(--black);
-  }
-
   body:has(.verbs) {
     min-height: 100vh;
     min-height: 100dvh;
@@ -1424,8 +1418,10 @@ html[data-poster-axis="down"] .film:not(:first-child) .name {
   font-size: var(--type-kicker);
 }
 
-/* Posters off is one text row per film: title, stars, rewatch. No image. */
-html[data-posters="off"] .feed {
+/* Posters off is one text row per film: title, stars, rewatch. No image.
+   Without the script there is no poster to show, so the list is the same. */
+html[data-posters="off"] .feed,
+html[data-js="off"] .feed {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1438,7 +1434,8 @@ html[data-posters="off"] .feed {
 }
 
 html[data-posters="off"] .film,
-html[data-posters="off"] .film:first-child {
+html[data-posters="off"] .film:first-child,
+html[data-js="off"] .film {
   flex: 0 0 auto;
   width: 100%;
   scroll-snap-align: none;
@@ -1446,7 +1443,8 @@ html[data-posters="off"] .film:first-child {
 }
 
 html[data-posters="off"] .film .film-open,
-html[data-posters="off"] .film:first-child .film-open {
+html[data-posters="off"] .film:first-child .film-open,
+html[data-js="off"] .film .film-open {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -1455,7 +1453,8 @@ html[data-posters="off"] .film:first-child .film-open {
   width: 100%;
 }
 
-html[data-posters="off"] .film .copy {
+html[data-posters="off"] .film .copy,
+html[data-js="off"] .film .copy {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
@@ -1467,19 +1466,20 @@ html[data-posters="off"] .film .copy {
 
 html[data-posters="off"] .film .name,
 html[data-posters="off"] .film:first-child .name,
-html[data-posters="off"] .film:not(:first-child) .name {
+html[data-posters="off"] .film:not(:first-child) .name,
+html[data-js="off"] .film .name {
   flex: 1 1 auto;
   min-width: var(--space-0);
   font-size: var(--type-list);
 }
 
-html[data-posters="off"] .film .meta {
+html[data-posters="off"] .film .meta,
+html[data-js="off"] .film .meta {
   flex: 0 0 auto;
   margin: var(--space-0);
 }
 
-html[data-posters="off"] .film-open img,
-html[data-posters="off"] .film:first-child .film-open img {
+html[data-posters="off"] .film-open img {
   display: none;
 }
 
@@ -1489,30 +1489,6 @@ html.is-holding {
 
 html[data-js="off"] :is(.poster-controls, .film-open img:not([src])) {
   display: none;
-}
-
-html[data-js="off"] .feed {
-  display: flex;
-  flex-direction: column;
-  margin-inline: 0;
-  padding: 0;
-  overflow: visible;
-}
-
-html[data-js="off"] .film {
-  flex: none;
-  width: 100%;
-}
-
-html[data-js="off"] .film .film-open {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  min-height: var(--hit-setting);
-}
-
-html[data-js="off"] .film .name {
-  font-size: var(--type-list);
 }
 
 .pull-hint {
