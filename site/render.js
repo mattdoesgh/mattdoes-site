@@ -420,7 +420,7 @@ function scene(watches) {
         <button type="button" class="scene-close" autofocus>close</button>
         <figure class="scene-still"></figure>
         <div class="scene-copy">
-          <h2 id="scene-title" class="scene-title">${title}</h2>
+          <h2 id="scene-title" class="scene-title" aria-live="polite">${title}</h2>
           <p id="scene-year" class="scene-year" hidden></p>
           <p id="scene-rate" class="scene-rate" hidden></p>
           <p id="scene-review" class="statement" hidden></p>

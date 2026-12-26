@@ -810,6 +810,7 @@ test('home avoids keystroke hijack, supports Escape, and watching handles no-JS,
   await expect(page.locator('#scene')).toHaveClass(/is-no-still/);
   const titleWidth = await page.locator('#scene-title').evaluate((el) => el.getBoundingClientRect().width);
   expect(titleWidth).toBeGreaterThan(20);
+  await expect(page.locator('#scene-title')).toHaveAttribute('aria-live', 'polite');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#scene-title')).toHaveText('The Insider');
   await page.keyboard.press('ArrowLeft');
@@ -878,23 +879,25 @@ test('unshared: the skip link focuses the tracklist and a hovered cover shows it
   const tile = page.locator('.album-tile').nth(1);
   /* Painted pixels, not computed style: the cover can hide a frame that the
      style still reports. */
-  const violet = async () => {
+  const edge = async () => {
     const { data, info: size } = await sharp(await tile.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const row = Math.floor(size.height / 2) * size.width;
-    let count = 0;
-    for (let x = 0; x < 6; x += 1) {
-      const at = (row + x) * 3;
-      if (data[at] === 169 && data[at + 1] === 155 && data[at + 2] === 255) count += 1;
+    let violet = 0;
+    let black = 0;
+    for (let x = 0; x < 8; x += 1) {
+      const color = [...data.subarray((row + x) * 3, (row + x) * 3 + 3)].join();
+      if (color === '169,155,255') violet += 1;
+      if (color === '0,0,0') black += 1;
     }
-    return count;
+    return { violet, black };
   };
   await page.mouse.move(0, 0);
-  expect(await violet()).toBe(0);
+  expect((await edge()).violet).toBe(0);
   await tile.hover();
-  expect(await violet()).toBe(2);
+  expect((await edge()).violet).toBe(2);
   await page.keyboard.press('Shift+Tab');
   await tile.focus();
-  expect(await violet(), 'the focus ring wins while hovered').toBe(3);
+  expect(await edge(), 'the focus ring wins while hovered and has a black band inside it').toEqual({ violet: 3, black: 3 });
 });
 
 test('no-JS watching rows match from the first film on', async ({ browser }, info) => {
