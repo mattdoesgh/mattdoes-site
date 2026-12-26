@@ -155,17 +155,14 @@ main:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* An outline paints over the cover. An inset shadow would sit behind it.
-   Focus comes second, so it wins on a tile that is also hovered. */
+/* An outline paints over the cover, where an inset shadow sits behind it.
+   A filter on the cover would lift it above the outline again, so there is
+   none. Focus comes second, so it wins on a tile that is also hovered. */
 @media (hover: hover) {
   .album-tile:hover {
     z-index: 1;
     outline: 2px solid var(--violet);
     outline-offset: -2px;
-  }
-
-  .album-tile:hover img {
-    filter: brightness(1.08);
   }
 }
 

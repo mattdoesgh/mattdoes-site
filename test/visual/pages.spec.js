@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { test, expect } from 'playwright/test';
 import { prepare } from './prepare.js';
 
@@ -875,15 +876,25 @@ test('unshared: the skip link focuses the tracklist and a hovered cover shows it
   await expect(page.locator('.tracks a').first()).toBeFocused();
 
   const tile = page.locator('.album-tile').nth(1);
-  const frame = () => tile.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor} ${style.outlineOffset}`;
-  });
+  /* Painted pixels, not computed style: the cover can hide a frame that the
+     style still reports. */
+  const violet = async () => {
+    const { data, info: size } = await sharp(await tile.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const row = Math.floor(size.height / 2) * size.width;
+    let count = 0;
+    for (let x = 0; x < 6; x += 1) {
+      const at = (row + x) * 3;
+      if (data[at] === 169 && data[at + 1] === 155 && data[at + 2] === 255) count += 1;
+    }
+    return count;
+  };
+  await page.mouse.move(0, 0);
+  expect(await violet()).toBe(0);
   await tile.hover();
-  expect(await frame()).toBe('2px solid rgb(169, 155, 255) -2px');
+  expect(await violet()).toBe(2);
   await page.keyboard.press('Shift+Tab');
   await tile.focus();
-  expect(await frame()).toBe('3px solid rgb(169, 155, 255) -3px');
+  expect(await violet(), 'the focus ring wins while hovered').toBe(3);
 });
 
 test('no-JS watching rows match from the first film on', async ({ browser }, info) => {
