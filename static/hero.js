@@ -637,7 +637,7 @@
   }
 
   function run() {
-    if (!frame && visible && !still.matches) frame = window.requestAnimationFrame(tick);
+    if (!frame && visible && !still.matches) frame = requestAnimationFrame(tick);
   }
 
   function stillFrame() {
@@ -724,18 +724,45 @@
   }
 
   /* The verb links summon, then open. */
-  var links = Array.prototype.slice.call(list.querySelectorAll('a.verb, .home-suno-sign a'));
+  var nav = list.parentNode, pendingHref = '', navTimer = 0;
+  function clearNav() {
+    clearTimeout(navTimer);
+    navTimer = 0;
+    pendingHref = '';
+    nav.removeAttribute('aria-busy');
+  }
+  function goPending() {
+    var href = pendingHref;
+    if (href) { clearNav(); location.assign(href); }
+  }
+  var links = [].slice.call(list.querySelectorAll('a.verb, .home-suno-sign a'));
   function wordOf(a) {
     var label = a.querySelector('.verb-label');
     return (label ? label.textContent : a.textContent).trim().toLowerCase();
   }
+  function renderOut(parts) {
+    out.textContent = '';
+    parts.forEach(function (p) {
+      var s = document.createElement('span');
+      if (p[1]) s.className = p[1];
+      if (p[2]) s.setAttribute('aria-hidden', 'true');
+      s.textContent = p[0];
+      out.appendChild(s);
+    });
+  }
   function follow(a) {
-    invoke(rite(wordOf(a), 'link'), function () { window.location.assign(a.href); });
+    clearNav();
+    pendingHref = a.href;
+    nav.setAttribute('aria-busy', 'true');
+    renderOut([['opening ' + wordOf(a), 'sr-only']]);
+    navTimer = setTimeout(goPending, SUMMON + 150);
+    invoke(rite(wordOf(a), 'link'), goPending);
   }
   links.forEach(function (a) {
     a.addEventListener('click', function (event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || still.matches || !cw) return;
       event.preventDefault();
+      if (mode === 'summon' && pendingHref) { clearNav(); location.assign(a.href); return; }
       if (mode !== 'summon') follow(a);
     });
   });
@@ -766,20 +793,24 @@
   var out = document.createElement('p');
   out.className = 'spell-out';
   out.setAttribute('aria-live', 'polite');
-  list.parentNode.appendChild(out);
+  nav.appendChild(out);
 
   function answer(r) {
-    out.textContent = '';
-    var mark = r.refused ? '✗ refused' : r.fate === 'bound' ? '✓ bound' : r.fate === 'unstable' ? '~ unstable' : '✗ unanswered';
-    [[mark, 'spell-fate'], ['  {' + r.n + '/' + r.k + '}  ', 'spell-mark'], [r.fate === 'unanswered' ? '. . .' : '<- ' + r.omen, 'spell-omen']].forEach(function (part) {
-      var span = document.createElement('span');
-      span.className = part[1];
-      span.textContent = part[0];
-      out.appendChild(span);
-    });
+    var sym = r.refused ? '✗ ' : r.fate === 'bound' ? '✓ ' : r.fate === 'unstable' ? '~ ' : '✗ ';
+    var parts = [[sym, 'spell-fate', 1], [r.refused ? 'refused' : r.fate, 'spell-fate'], ['  {' + r.n + '/' + r.k + '}  ', 'spell-mark', 1]];
+    if (r.fate === 'unanswered') parts.push(['. . .', 'spell-omen', 1]);
+    else parts.push([', ', 'sr-only'], ['<- ', 'spell-omen', 1], [r.omen, 'spell-omen']);
+    renderOut(parts);
   }
 
   input.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      input.value = '';
+      if (pendingHref) { clearNav(); mode = 'rest'; onDone = null; }
+      input.blur();
+      return;
+    }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     var word = input.value.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 24);
@@ -787,7 +818,7 @@
     input.value = '';
     out.textContent = '';
     var target = links.filter(function (a) { return wordOf(a) === word; })[0];
-    if (target) { if (still.matches) window.location.assign(target.href); else follow(target); return; }
+    if (target) { if (still.matches) location.assign(target.href); else follow(target); return; }
     if (word === 'return' || word === 'home' || word === 'matt does') { invoke(rite('matt does', 'home')); return; }
     var r;
     if (cursed(word)) {
@@ -799,13 +830,6 @@
       r = rite(word, 'spell');
     }
     invoke(r, function () { answer(r); });
-  });
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key.length !== 1 || /[ /']/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
-    var el = document.activeElement;
-    if (el && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)) return;
-    if (hero.getBoundingClientRect().bottom > 0) input.focus({ preventScroll: true });
   });
 
   function at(event) {
@@ -851,8 +875,9 @@
   }, { passive: true });
 
   /* Back from a verb page: start again from a fresh rite. */
-  window.addEventListener('pageshow', function (event) {
+  addEventListener('pageshow', function (event) {
     if (!event.persisted || !cw) return;
+    clearNav();
     onDone = null;
     mode = 'rest';
     prev = cur = rite('matt does', 'home');
@@ -863,7 +888,7 @@
 
   function sync() {
     if (still.matches) {
-      if (frame) window.cancelAnimationFrame(frame);
+      if (frame) cancelAnimationFrame(frame);
       frame = 0;
       stillFrame();
     } else {
@@ -881,11 +906,12 @@
     /* A phone's browser bar fires resize while the page is pulled or
        scrolled, often with the hero's box unchanged. Relaying out then
        clears the canvas and drops the word stars, which flickers, so it
-       waits a frame and only runs when the box or density really moved. */
+       waits a frame and only runs when the box or density really moved.
+       Large text can also grow the hero with no window resize. */
     var sized = 0;
-    window.addEventListener('resize', function () {
+    function resized() {
       if (sized) return;
-      sized = window.requestAnimationFrame(function () {
+      sized = requestAnimationFrame(function () {
         sized = 0;
         var rect = canvas.getBoundingClientRect();
         var d = Math.min(window.devicePixelRatio || 1, 2);
@@ -893,7 +919,9 @@
         layout();
         if (still.matches) stillFrame();
       });
-    }, { passive: true });
+    }
+    addEventListener('resize', resized);
+    if (window.ResizeObserver) new ResizeObserver(resized).observe(canvas);
     if (typeof still.addEventListener === 'function') still.addEventListener('change', sync);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
@@ -902,6 +930,7 @@
       }).observe(hero);
     }
     document.addEventListener('visibilitychange', function () {
+      if (document.hidden && pendingHref) { goPending(); return; }
       visible = !document.hidden;
       run();
     });

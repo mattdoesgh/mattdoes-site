@@ -34,6 +34,7 @@ export function renderHubDocument(siteUrl = siteConfig.url, assets = {}) {
     <title>unshared does suno</title>
     <meta name="description" content="unshared does suno.">
     <link rel="canonical" href="${esc(canonical)}">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta property="og:title" content="unshared does suno">
     <meta property="og:description" content="unshared does suno.">
     <meta property="og:url" content="${esc(canonical)}">
@@ -42,7 +43,7 @@ export function renderHubDocument(siteUrl = siteConfig.url, assets = {}) {
   </head>
   <body data-polarity="ether">
     <a class="skip-link" href="#main">Skip to content</a>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <canvas class="ether-band" aria-hidden="true" data-word="unshared"></canvas>
       <h1 class="sign"><a href="/">unshared does suno</a></h1>
       ${songs}

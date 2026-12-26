@@ -16,12 +16,13 @@
   --violet: #a99bff;
   --bone: #f1eef8;
   --dim: #8a96a2;
-  --veil: rgba(0, 0, 0, 0.8);
+  --veil: rgba(0, 0, 0, 0.88);
 
   --field: var(--black);
   --ink: var(--white);
   --focus: var(--pink);
   --rule: rgba(247, 200, 216, 0.28);
+  --rule-control: rgba(205, 238, 226, 0.45);
 
   color-scheme: dark;
 

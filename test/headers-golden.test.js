@@ -93,7 +93,7 @@ test('a missing hashed asset cannot fall through to the HTML shell', () => {
   // response must not include "immutable".
   const notFound = fs.readFileSync(path.join(distDir, '404.html'), 'utf8');
   assert.match(notFound, /<h1 class="sign"><a href="\/">not found<\/a><\/h1>/);
-  assert.match(notFound, /<main id="main">/);
+  assert.match(notFound, /<main id="main" tabindex="-1">/);
   assert.doesNotMatch(notFound, /<h1 class="ident">/,
     'the 404 page must not be the homepage');
 
@@ -116,6 +116,8 @@ test('HTML routes carry edge cache policy and Early Hint preloads', () => {
 
     const links = headerValues(routes, route, 'link');
     assert.ok(links.length >= 2, `${route} must append Early Hint Link preloads`);
+    assert.equal(links.some((l) => l.includes('poster-prefs.')), false,
+      `${route} must not preload poster-prefs.js globally`);
 
     for (const asset of EARLY_HINT_ASSETS) {
       const preload = links.find((l) => l.includes('rel=preload') && l.includes(`as=${asset.as}`) && l.includes(asset.stem));
@@ -126,4 +128,15 @@ test('HTML routes carry edge cache policy and Early Hint preloads', () => {
         `preloaded asset ${match[1]} must exist in dist`);
     }
   }
+
+  assert.equal(
+    headerValues(routes, '/*/', 'link').some((l) => l.includes('Anton-latin.woff2')),
+    false,
+    '/*/ must not preload unused Anton font',
+  );
+  const watchingLinks = headerValues(routes, '/watching/', 'link');
+  const prefsPreload = watchingLinks.find((l) => l.includes('rel=preload') && l.includes('poster-prefs.'));
+  assert.ok(prefsPreload, '/watching/ must preload hashed poster-prefs.js');
+  const prefsMatch = prefsPreload.match(/<\/([^>]+)>/);
+  assert.ok(prefsMatch && distFiles.has(prefsMatch[1]), 'preloaded poster-prefs.js must exist in dist');
 });

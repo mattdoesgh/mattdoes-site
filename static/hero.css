@@ -10,7 +10,9 @@
    callout, no tap flash. The spell input still takes text. */
 .hero {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -21,9 +23,14 @@
   margin-left: calc(-1 * var(--space-page-left));
 }
 
+/* The prompt is in flow, so large text makes the hero taller instead of
+   pushing the first verb out of the clip. */
 .hero-pin {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: clip;
   background: var(--black);
 }
@@ -114,10 +121,7 @@
 
 /* The prompt. The verb rows are terminal lines here, not the big menu. */
 .hero-prompt {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   padding: var(--space-section) var(--space-page-right) var(--space-md) var(--space-page-left);
   background: var(--veil);
   color: var(--bone);
@@ -164,7 +168,8 @@
   font-family: var(--mono);
   font-size: var(--type-prompt);
   line-height: 1.4;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
@@ -181,10 +186,6 @@
 .hero .verb-label,
 .hero .home-suno-sign a {
   color: var(--pink);
-}
-
-.hero .home-suno-sign a::before {
-  color: var(--bone);
 }
 
 .hero .verb:hover,
@@ -217,13 +218,23 @@
   color: var(--dim);
   font-family: var(--mono);
   font-size: var(--type-prompt);
-  line-height: 1.4;
+  line-height: 1.5;
   text-align: left;
+}
+
+.hero .preview a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-setting);
+}
+
+.hero .preview a:hover,
+.hero .preview a:focus-visible {
+  color: var(--pink);
 }
 
 .hero .preview .stars {
   color: var(--pink);
-  font-family: var(--mono);
 }
 
 .hero .preview::before {
@@ -235,6 +246,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--hit-setting);
+  border-bottom: 2px solid transparent;
   color: var(--bone);
   cursor: text;
 }
@@ -251,12 +263,16 @@
   font: inherit;
 }
 
-/* A terminal line, not a field: no box. Focus turns the prompt mark pink and
-   hands the blink from the placeholder to the caret. iOS Safari zooms into a
-   field under 16px, so --type-prompt never drops below 1rem. */
+/* A terminal line, not a box: keyboard focus highlights the prompt mark and
+   bottom rule. iOS Safari zooms into a field under 16px, so --type-prompt
+   never drops below 1rem. */
 .hero .spell input:focus,
 .hero .spell input:focus-visible {
   outline: var(--outline-none);
+}
+
+.hero .spell:has(input:focus-visible) {
+  border-bottom-color: var(--pink);
 }
 
 .hero .spell-sign {
@@ -264,7 +280,8 @@
 }
 
 .hero .spell:focus-within .spell-sign {
-  color: var(--pink);
+  background: var(--pink);
+  color: var(--black);
 }
 
 .hero .spell input::placeholder {
@@ -280,7 +297,8 @@
   min-height: 1.4em;
   margin: var(--space-0);
   color: var(--dim);
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
 }
 
 .hero .spell-fate {
@@ -341,4 +359,46 @@ body:has(.hero) .site-footer {
 .hero input {
   -webkit-user-select: text;
   user-select: text;
+}
+
+@media (prefers-contrast: more) {
+  .hero-prompt {
+    background: var(--black);
+  }
+
+  .hero-log,
+  .hero .preview,
+  .hero .preview a,
+  .hero .spell-out {
+    color: var(--bone);
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-water {
+    display: none;
+  }
+
+  .hero[data-drawn] .hero-word {
+    color: CanvasText;
+  }
+
+  .hero-above {
+    clip-path: none;
+  }
+
+  .hero-below,
+  .hero-pin::after {
+    display: none;
+  }
+
+  .hero .spell:has(input:focus-visible) {
+    border-bottom-color: Highlight;
+  }
+
+  .hero .spell:focus-within .spell-sign {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

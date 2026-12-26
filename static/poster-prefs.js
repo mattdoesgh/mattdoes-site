@@ -7,6 +7,9 @@
    that does not rewrite the saved axis. A hard overscroll at the bottom
    of an across strip switches to down. */
 (function () {
+  var d = document;
+  var w = window;
+  var r = d.documentElement;
   var POSTERS = 'mattdoes-posters';
   var AXIS = 'mattdoes-poster-axis';
   var WHEEL_PX = 480;
@@ -20,79 +23,77 @@
   var wheel = { sum: 0, start: 0, last: -1, eligible: false };
   var touch = { active: false, eligible: false, sum: 0, lastY: 0 };
 
+  function listen(el, ev, fn, opt) { el.addEventListener(ev, fn, opt); }
+  function qs(sel) { return d.querySelector(sel); }
+  function byId(id) { return d.getElementById(id); }
+  function ga(el, k) { return el.getAttribute(k); }
+  function sa(el, k, v) { el.setAttribute(k, v); }
+  function ra(el, k) { el.removeAttribute(k); }
+  function toggleAttr(el, k, v) { if (v) sa(el, k, v); else ra(el, k); }
+
   function stored(key, allowed) {
     try {
-      var value = window.localStorage.getItem(key);
+      var value = w.localStorage.getItem(key);
       if (value === null || allowed.indexOf(value) !== -1) return value;
-      window.localStorage.removeItem(key);
+      w.localStorage.removeItem(key);
     } catch (err) { /* storage blocked; keep the defaults */ }
     return null;
   }
 
   function read() {
-    var posters = stored(POSTERS, ['on', 'off']) === 'off' ? 'off' : 'on';
-    var axis = stored(AXIS, ['across', 'down']) === 'down' ? 'down' : 'across';
-    state.posters = posters;
-    state.axis = axis;
+    state.posters = stored(POSTERS, ['on', 'off']) === 'off' ? 'off' : 'on';
+    state.axis = stored(AXIS, ['across', 'down']) === 'down' ? 'down' : 'across';
   }
 
   function write() {
     try {
-      window.localStorage.setItem(POSTERS, state.posters === 'off' ? 'off' : 'on');
-      window.localStorage.setItem(AXIS, state.axis === 'down' ? 'down' : 'across');
+      w.localStorage.setItem(POSTERS, state.posters === 'off' ? 'off' : 'on');
+      w.localStorage.setItem(AXIS, state.axis === 'down' ? 'down' : 'across');
     } catch (err) { /* the choice still applies for this view */ }
   }
 
   function motionOff() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   function scrollHeight() {
-    var el = document.scrollingElement || document.documentElement;
-    return el.scrollHeight || 0;
+    return (d.scrollingElement || r).scrollHeight || 0;
   }
 
   function scrollY() {
-    return window.scrollY || window.pageYOffset || 0;
+    return w.scrollY || w.pageYOffset || 0;
   }
 
   function canArm() {
-    return state.posters !== 'off' && state.axis !== 'down' && scrollHeight() > (window.innerHeight || 0) + 2;
+    return state.posters !== 'off' && state.axis !== 'down' && (w.innerWidth || 0) < 1024 && scrollHeight() > (w.innerHeight || 0) + 2;
   }
 
   function atBottom() {
     var height = scrollHeight();
-    var view = window.innerHeight || 0;
-    if (height <= view + 2) return false;
-    return scrollY() + view >= height - 2;
+    var view = w.innerHeight || 0;
+    return height > view + 2 && scrollY() + view >= height - 2;
   }
 
   function announce(text) {
-    var live = document.querySelector('.layout-live');
+    var live = qs('.layout-live');
     if (live) live.textContent = text;
   }
 
   function setPull(progress) {
-    var root = document.documentElement;
     if (motionOff() || progress <= 0 || !canArm()) {
-      if (root.hasAttribute('data-pull')) root.removeAttribute('data-pull');
+      if (r.hasAttribute('data-pull')) ra(r, 'data-pull');
       return;
     }
-    var step = Math.ceil(progress * 8);
-    if (step < 1) step = 1;
-    if (step > 8) step = 8;
+    var step = Math.min(8, Math.max(1, Math.ceil(progress * 8)));
     var next = String(step);
-    if (root.getAttribute('data-pull') !== next) root.setAttribute('data-pull', next);
+    if (ga(r, 'data-pull') !== next) sa(r, 'data-pull', next);
   }
 
   function settleFeed() {
-    if (motionOff() || !window.requestAnimationFrame) return;
-    var root = document.documentElement;
-    root.classList.add('is-settling');
-    window.requestAnimationFrame(function () {
-      window.requestAnimationFrame(function () {
-        root.classList.remove('is-settling');
-      });
+    if (motionOff() || !w.requestAnimationFrame) return;
+    r.classList.add('is-settling');
+    w.requestAnimationFrame(function () {
+      w.requestAnimationFrame(function () { r.classList.remove('is-settling'); });
     });
   }
 
@@ -100,28 +101,28 @@
     if (img.fadeArmed) return;
     img.fadeArmed = true;
     function mark() {
-      if (img.getAttribute('src')) img.classList.add('is-in');
+      if (ga(img, 'src')) img.classList.add('is-in');
     }
     if (img.complete && img.naturalWidth > 0) mark();
     else {
-      img.addEventListener('load', mark);
-      img.addEventListener('error', mark);
+      listen(img, 'load', mark);
+      listen(img, 'error', mark);
     }
   }
 
   function syncImages() {
-    var feed = document.getElementById('feed');
+    var feed = byId('feed');
     var imgs = feed ? feed.querySelectorAll('img[data-src]') : [];
     var on = state.posters !== 'off';
     for (var i = 0; i < imgs.length; i += 1) {
       var img = imgs[i];
-      var src = img.getAttribute('data-src');
+      var src = ga(img, 'data-src');
       if (!src) continue;
       if (on) {
-        if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+        if (ga(img, 'src') !== src) sa(img, 'src', src);
         fadeImage(img);
-      } else if (img.getAttribute('src') && img.complete === false) {
-        img.removeAttribute('src');
+      } else if (ga(img, 'src') && img.complete === false) {
+        ra(img, 'src');
         img.fadeArmed = false;
         img.classList.remove('is-in');
       }
@@ -129,37 +130,33 @@
   }
 
   function apply(settle) {
-    var feed = document.getElementById('feed');
+    var feed = byId('feed');
     if (feed && state.posters === 'off') feed.scrollLeft = 0;
-    var root = document.documentElement;
-    if (state.posters === 'off') root.setAttribute('data-posters', 'off');
-    else root.removeAttribute('data-posters');
-    if (state.axis === 'down') root.setAttribute('data-poster-axis', 'down');
-    else root.removeAttribute('data-poster-axis');
-    if (!canArm() && root.hasAttribute('data-pull')) root.removeAttribute('data-pull');
+    sa(r, 'data-js', 'on');
+    toggleAttr(r, 'data-posters', state.posters === 'off' ? 'off' : '');
+    toggleAttr(r, 'data-poster-axis', state.axis === 'down' ? 'down' : '');
+    if (!canArm() && r.hasAttribute('data-pull')) ra(r, 'data-pull');
     syncImages();
-    var postersBtn = document.querySelector('[data-posters-toggle]');
-    var axisBtn = document.querySelector('[data-axis-toggle]');
-    // The visible words are the accessible name. aria-pressed is the state.
+    var postersBtn = qs('[data-posters-toggle]');
+    var axisBtn = qs('[data-axis-toggle]');
     if (postersBtn) {
-      postersBtn.setAttribute('aria-pressed', state.posters === 'on' ? 'true' : 'false');
+      sa(postersBtn, 'aria-label', 'posters on off: ' + state.posters);
     }
     if (axisBtn) {
       var shown = state.posters === 'off' ? 'down' : state.axis;
-      axisBtn.setAttribute('aria-pressed', shown === 'down' ? 'true' : 'false');
-      if (state.posters === 'off') axisBtn.setAttribute('aria-disabled', 'true');
-      else axisBtn.removeAttribute('aria-disabled');
+      sa(axisBtn, 'aria-label', 'layout across down: ' + shown);
+      toggleAttr(axisBtn, 'aria-disabled', state.posters === 'off' ? 'true' : '');
     }
     if (settle) settleFeed();
     return Boolean(postersBtn && axisBtn);
   }
 
   function centeredFilm() {
-    var feed = document.getElementById('feed');
+    var feed = byId('feed');
     var films = feed ? feed.querySelectorAll('.film') : [];
     var best = null;
     var bestDist = Infinity;
-    var mid = (window.innerWidth || 0) / 2;
+    var mid = (w.innerWidth || 0) / 2;
     for (var i = 0; i < films.length; i += 1) {
       var box = films[i].getBoundingClientRect();
       var dist = Math.abs(box.left + box.width / 2 - mid);
@@ -173,28 +170,24 @@
 
   function commitDown() {
     if (!canArm()) return;
-    if (pullTimer) {
-      clearTimeout(pullTimer);
-      pullTimer = 0;
-    }
+    clearTimeout(pullTimer);
+    pullTimer = 0;
     var film = centeredFilm();
     var before = film ? film.getBoundingClientRect().top : 0;
     state.axis = 'down';
     write();
     apply(true);
-    var root = document.documentElement;
-    if (root.hasAttribute('data-pull')) root.removeAttribute('data-pull');
+    ra(r, 'data-pull');
     if (film) {
-      var after = film.getBoundingClientRect().top;
-      var delta = after - before;
+      var delta = film.getBoundingClientRect().top - before;
       if (delta) {
-        var scroller = document.scrollingElement || document.documentElement;
+        var scroller = d.scrollingElement || r;
         var top = (scroller.scrollTop || 0) + delta;
-        root.classList.add('is-holding');
+        r.classList.add('is-holding');
         scroller.scrollTop = top;
-        try { window.scrollTo({ top: top, left: 0, behavior: 'instant' }); }
+        try { w.scrollTo({ top: top, left: 0, behavior: 'instant' }); }
         catch (err) { /* the scrollTop write already landed */ }
-        root.classList.remove('is-holding');
+        r.classList.remove('is-holding');
       }
     }
     announce('layout down');
@@ -205,7 +198,7 @@
   }
 
   function schedulePullClear() {
-    if (pullTimer) clearTimeout(pullTimer);
+    clearTimeout(pullTimer);
     pullTimer = setTimeout(function () {
       pullTimer = 0;
       if (state.axis !== 'down') setPull(0);
@@ -215,15 +208,12 @@
   function wheelPixels(event) {
     var dy = event.deltaY || 0;
     var mode = event.deltaMode || 0;
-    if (mode === 1) dy *= 16;
-    else if (mode === 2) dy *= window.innerHeight || 800;
-    return dy;
+    return mode === 1 ? dy * 16 : mode === 2 ? dy * (w.innerHeight || 800) : dy;
   }
 
   function onWheel(event) {
     var t = typeof event.timeStamp === 'number' ? event.timeStamp : Date.now();
-    var fresh = wheel.last < 0 || t - wheel.last > GAP_MS;
-    if (fresh) {
+    if (wheel.last < 0 || t - wheel.last > GAP_MS) {
       wheel.sum = 0;
       wheel.start = t;
       wheel.eligible = atBottom();
@@ -266,8 +256,7 @@
   }
 
   function onTouchMove(event) {
-    if (!touch.active) return;
-    var point = event.touches && event.touches[0];
+    var point = touch.active && event.touches && event.touches[0];
     if (!point) return;
     var dy = touch.lastY - point.clientY;
     touch.lastY = point.clientY;
@@ -277,21 +266,13 @@
       setPull(0);
       return;
     }
-    touch.sum += dy;
-    if (touch.sum < 0) touch.sum = 0;
+    touch.sum = Math.max(0, touch.sum + dy);
     if (touch.sum >= TOUCH_PX) commitDown();
     else setPull(touch.sum / TOUCH_PX);
   }
 
-  function onTouchEnd() {
-    if (touch.active && touch.eligible && touch.sum >= TOUCH_PX) commitDown();
-    touch.active = false;
-    touch.eligible = false;
-    touch.sum = 0;
-    if (state.axis !== 'down') setPull(0);
-  }
-
-  function onTouchCancel() {
+  function endTouch(commit) {
+    if (commit && touch.active && touch.eligible && touch.sum >= TOUCH_PX) commitDown();
     touch.active = false;
     touch.eligible = false;
     touch.sum = 0;
@@ -316,25 +297,26 @@
     state.posters = state.posters === 'off' ? 'on' : 'off';
     write();
     apply(true);
+    announce('posters ' + state.posters + ', layout ' + (state.posters === 'off' ? 'down' : state.axis));
   }
 
   function bindOverscroll() {
-    if (overscroll || !document.getElementById('feed')) return;
+    if (overscroll || !byId('feed')) return;
     overscroll = true;
     /* Not passive: the handler has to see the position before this
        event's scroll. A flick that only lands on the bottom stays
        ineligible. The handler never cancels the scroll. */
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('touchend', onTouchEnd, { passive: true });
-    window.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    listen(w, 'wheel', onWheel, { passive: false });
+    listen(w, 'touchstart', onTouchStart, { passive: true });
+    listen(w, 'touchmove', onTouchMove, { passive: true });
+    listen(w, 'touchend', function () { endTouch(true); }, { passive: true });
+    listen(w, 'touchcancel', function () { endTouch(false); }, { passive: true });
   }
 
   function bind() {
-    if (!clicks && document.querySelector('[data-posters-toggle]')) {
+    if (!clicks && qs('[data-posters-toggle]')) {
       clicks = true;
-      document.addEventListener('click', onClick);
+      listen(d, 'click', onClick);
     }
     bindOverscroll();
   }
@@ -342,20 +324,24 @@
   read();
   apply();
   bind();
-  if (!clicks || !overscroll) {
-    var observer = new MutationObserver(function () {
-      apply();
-      bind();
-      if (clicks && overscroll) observer.disconnect();
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+  var observer = null;
+  function syncReady() {
+    apply();
+    bind();
+    if (observer && clicks && overscroll && d.readyState !== 'loading') {
+      observer.disconnect();
+      observer = null;
+    }
   }
+  if (!clicks || !overscroll || d.readyState === 'loading') {
+    observer = new MutationObserver(syncReady);
+    observer.observe(r, { childList: true, subtree: true });
+  }
+  if (d.readyState === 'loading') listen(d, 'DOMContentLoaded', syncReady, { once: true });
 
-  if (document.prerendering) {
-    document.addEventListener('prerenderingchange', function () {
-      if (document.prerendering) return;
-      read();
-      apply();
+  if (d.prerendering) {
+    listen(d, 'prerenderingchange', function () {
+      if (!d.prerendering) { read(); apply(); }
     }, { once: true });
   }
 })();

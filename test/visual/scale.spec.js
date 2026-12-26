@@ -115,3 +115,70 @@ test('poster settings stay about half the count', async ({ page }, info) => {
   if (zoomed > 1) problems.push(`watching 200% text scrolls ${zoomed}px`);
   expect(problems).toEqual([]);
 });
+
+test('short landscape birds1 scrolls cleanly and home spell-out wraps without clipping', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one pass sets viewports');
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('/unshared/birds1/');
+  await page.evaluate(() => document.fonts.ready);
+  const birds = await page.evaluate(() => {
+    const bodyStyle = getComputedStyle(document.body);
+    const bar = document.querySelector('.bar').getBoundingClientRect();
+    const play = document.querySelector('#play').getBoundingClientRect();
+    return {
+      overflowY: bodyStyle.overflowY,
+      scrollHeight: document.documentElement.scrollHeight,
+      barBottom: bar.bottom,
+      playHeight: play.height,
+    };
+  });
+  expect(birds.overflowY).not.toBe('hidden');
+  expect(birds.scrollHeight).toBeGreaterThanOrEqual(birds.barBottom - 1);
+  expect(birds.playHeight).toBeGreaterThanOrEqual(44);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const input = page.locator('.spell input');
+  await input.fill('unanswered spell test');
+  await input.press('Enter');
+  await expect(page.locator('.spell-out')).not.toBeEmpty();
+  const spellBox = await page.locator('.spell-out').evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    right: el.getBoundingClientRect().right,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(spellBox.scrollWidth).toBeLessThanOrEqual(spellBox.clientWidth + 1);
+  expect(spellBox.right).toBeLessThanOrEqual(spellBox.viewport + 1);
+});
+
+test('large text grows the home hero instead of clipping the first verb', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one pass sets viewports');
+  for (const [width, height, title] of [[320, 568, ''], [390, 844, ''], [320, 568, 'A Film With a Very Long Name, Told in Several Parts']]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+    await page.evaluate(() => document.fonts.ready);
+    if (title) await page.locator('.preview a').first().evaluate((el, text) => { el.textContent = text; }, title);
+    const input = page.locator('.spell input');
+    await input.fill('constellation');
+    await input.press('Enter');
+    await expect(page.locator('.spell-out')).not.toBeEmpty();
+    await expect.poll(() => page.evaluate(() => {
+      const canvas = document.querySelector('.hero-water');
+      return Math.abs(canvas.height - Math.round(canvas.getBoundingClientRect().height * Math.min(window.devicePixelRatio, 2)));
+    }), 'the canvas is redrawn at the new height').toBeLessThanOrEqual(2);
+    const box = await page.evaluate(() => {
+      const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return { pinTop: r('.hero-pin').top, pinBottom: r('.hero-pin').bottom, heroBottom: r('.hero').bottom, promptTop: r('.hero-prompt').top, promptBottom: r('.hero-prompt').bottom, verbTop: r('.hero .verb').top, footerTop: r('.site-footer').top };
+    });
+    const at = `${width}x${height} ${title}`;
+    expect(box.promptTop, at).toBeGreaterThanOrEqual(box.pinTop - 0.5);
+    expect(box.verbTop, at).toBeGreaterThanOrEqual(box.pinTop);
+    expect(Math.abs(box.promptBottom - box.pinBottom), at).toBeLessThan(1);
+    expect(Math.abs(box.heroBottom - box.pinBottom), at).toBeLessThan(1);
+    expect(box.footerTop, at).toBeGreaterThanOrEqual(box.heroBottom - 0.5);
+  }
+});

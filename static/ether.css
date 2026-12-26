@@ -43,37 +43,37 @@ body[data-polarity="ether"] .total-label {
 
 /* The chosen side of a switch is lit mint. Mono letters run wider than
    the Anton they replace, so each cell and the key get a character of air. */
-body[data-polarity="ether"] .poster-switch {
+[data-polarity="ether"] .poster-switch {
   gap: 1ch;
   font-family: var(--mono);
   color: var(--bone);
 }
 
-body[data-polarity="ether"] .poster-key {
+[data-polarity="ether"] .poster-key {
   color: var(--dim);
 }
 
-body[data-polarity="ether"] .poster-seg {
+[data-polarity="ether"] .poster-seg {
   padding-inline: 0.75ch;
 }
 
-body[data-polarity="ether"] .poster-track,
-body[data-polarity="ether"] .poster-seg + .poster-seg {
-  border-color: var(--rule);
+[data-polarity="ether"] .poster-track,
+[data-polarity="ether"] .poster-seg + .poster-seg {
+  border-color: var(--rule-control);
 }
 
-body[data-polarity="ether"] .poster-on,
-body[data-polarity="ether"] .axis-across,
-html[data-posters="off"] body[data-polarity="ether"] .poster-off,
-html[data-poster-axis="down"] body[data-polarity="ether"] .axis-down,
-html[data-posters="off"] body[data-polarity="ether"] .axis-down {
+[data-polarity="ether"] .poster-on,
+[data-polarity="ether"] .axis-across,
+html[data-posters="off"] [data-polarity="ether"] .poster-off,
+html[data-poster-axis="down"] [data-polarity="ether"] .axis-down,
+html[data-posters="off"] [data-polarity="ether"] .axis-down {
   background: var(--mint);
   color: var(--black);
 }
 
-html[data-posters="off"] body[data-polarity="ether"] .poster-on,
-html[data-poster-axis="down"] body[data-polarity="ether"] .axis-across,
-html[data-posters="off"] body[data-polarity="ether"] .axis-across {
+html[data-posters="off"] [data-polarity="ether"] .poster-on,
+html[data-poster-axis="down"] [data-polarity="ether"] .axis-across,
+html[data-posters="off"] [data-polarity="ether"] .axis-across {
   background: transparent;
   color: inherit;
 }
@@ -131,9 +131,52 @@ body[data-polarity="ether"] .scene-close:focus-visible {
   transform: translateY(0.5em);
 }
 
+.ether-veil:focus,
+.ether-veil:focus-within {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
 .ether-rise {
   transition: opacity 0.9s ease-out, filter 0.9s ease-out, transform 0.9s ease-out;
   transition-delay: var(--rise-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ether-veil {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .total-label,
+  .poster-key,
+  .flag {
+    color: var(--bone) !important;
+  }
+
+  .poster-track,
+  .poster-seg + .poster-seg {
+    border-color: currentColor !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ether-band {
+    display: none;
+  }
+
+  html:not([data-posters="off"]) .poster-on,
+  html[data-posters="off"] :is(.poster-off, .axis-down),
+  html:not([data-posters="off"]):not([data-poster-axis="down"]) .axis-across,
+  html[data-poster-axis="down"] .axis-down {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
 }
 
 @media (min-width: 1024px) {
