@@ -13,31 +13,41 @@
 (function () {
   'use strict';
 
-  var motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  var doc = document;
+  var win = window;
+  var motion = win.matchMedia('(prefers-reduced-motion: no-preference)');
+  var seen, items;
 
   /* Items start veiled and lose the veil as they enter the viewport, a few
      at a time, so the page settles in sequence. el.style is the CSSOM, which
      the style-src policy allows. */
-  function veil() {
-    if (!motion.matches || !('IntersectionObserver' in window)) return;
-    var items = document.querySelectorAll('.feed > li, .album-tile, .tracks > li');
-    var seen = new IntersectionObserver(function (entries) {
+  function clearVeil() {
+    if (!seen) return;
+    seen.disconnect();
+    items.forEach(function (el) { el.classList.remove('ether-veil'); });
+  }
+  if (motion.matches && 'IntersectionObserver' in win) {
+    items = doc.querySelectorAll('.feed > li, .album-tile, .tracks > li');
+    seen = new IntersectionObserver(function (entries) {
       var n = 0;
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         var el = entry.target;
         seen.unobserve(el);
-        el.style.setProperty('--rise-delay', Math.min(n++, 10) * 0.06 + 's');
+        el.style.setProperty('--rise-delay', Math.min(n++, 5) * 0.04 + 's');
         el.classList.add('ether-rise');
         el.classList.remove('ether-veil');
       });
     }, { rootMargin: '0px 0px -4% 0px' });
-    Array.prototype.forEach.call(items, function (el) {
+    items.forEach(function (el) {
       el.classList.add('ether-veil');
       seen.observe(el);
     });
+    doc.addEventListener('focusin', function (e) {
+      var el = e.target.closest && e.target.closest('.ether-veil');
+      if (el) { seen.unobserve(el); el.classList.remove('ether-veil'); }
+    });
   }
-  veil();
 
   var band = document.querySelector('canvas.ether-band');
   if (!band || !band.getContext || !window.crypto || !window.crypto.getRandomValues) return;
@@ -302,20 +312,20 @@
 
   function frame(now) {
     raf = 0;
-    if (!visible || document.hidden) return;
+    if (!visible || doc.hidden) return;
     if (now - last >= FRAME_MS) {
       last = now;
       draw(now);
     }
-    if (motion.matches) raf = window.requestAnimationFrame(frame);
+    if (motion.matches) raf = win.requestAnimationFrame(frame);
   }
 
   function run() {
-    if (!raf) raf = window.requestAnimationFrame(frame);
+    if (!raf) raf = win.requestAnimationFrame(frame);
   }
 
   function still() {
-    if (layout()) draw(window.performance.now());
+    if (layout()) draw(win.performance.now());
   }
 
   band.addEventListener('click', function () {
@@ -324,35 +334,39 @@
     else still();
   });
 
-  if ('IntersectionObserver' in window) {
+  if ('IntersectionObserver' in win) {
     new IntersectionObserver(function (entries) {
       visible = entries[0].isIntersecting;
       if (visible) run();
     }).observe(band);
   }
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) run();
+  doc.addEventListener('visibilitychange', function () {
+    if (!doc.hidden) run();
   });
   /* A phone's browser bar fires resize during a pull with the band's
      width unchanged; only a real change in width relays it out. */
   var resizeTimer = 0;
   var lastWidth = band.getBoundingClientRect().width;
-  window.addEventListener('resize', function () {
-    window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(function () {
+  win.addEventListener('resize', function () {
+    win.clearTimeout(resizeTimer);
+    resizeTimer = win.setTimeout(function () {
       var w = band.getBoundingClientRect().width;
       if (Math.abs(w - lastWidth) < 1) return;
       lastWidth = w;
       still();
     }, 120);
   });
-  if (motion.addEventListener) motion.addEventListener('change', function () { still(); run(); });
+  if (motion.addEventListener) motion.addEventListener('change', function () {
+    if (!motion.matches) clearVeil();
+    still();
+    run();
+  });
 
   function start() {
-    rite.born = window.performance.now();
+    rite.born = win.performance.now();
     still();
     run();
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start, start);
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(start, start);
   else start();
 })();

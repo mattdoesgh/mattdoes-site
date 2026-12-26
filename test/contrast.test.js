@@ -73,3 +73,60 @@ test('the ether polarity is bone on black with a violet ring and AA glyphs', () 
     assert.ok(wcagContrast(value, '#000000') >= 4.5, `${name} on black`);
   }
 });
+
+function parseRgba(value) {
+  const m = value.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/);
+  assert.ok(m, `expected rgba(): ${value}`);
+  return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] == null ? 1 : Number(m[4])];
+}
+
+function parseHex(hex) {
+  const h = hex.replace('#', '');
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function compositeOver(fgRgba, bgHex) {
+  const [fr, fg, fb, a] = parseRgba(fgRgba);
+  const [br, bg, bb] = parseHex(bgHex);
+  const mix = (f, b) => Math.round(f * a + b * (1 - a)).toString(16).padStart(2, '0');
+  return `#${mix(fr, br)}${mix(fg, bg)}${mix(fb, bb)}`;
+}
+
+test('composited --dim over --veil and --rule-control clear WCAG AA / 1.4.11', () => {
+  const dim = resolve(root, root, '--dim');
+  const veil = resolve(root, root, '--veil');
+  for (const glyph of ['--bone', '--mint', '--pink']) {
+    const bg = compositeOver(veil, resolve(root, root, glyph));
+    assert.ok(wcagContrast(dim, bg) >= 4.5, `--dim over --veil on ${glyph} (${bg})`);
+  }
+  const controlRule = compositeOver(resolve(root, root, '--rule-control'), '#000000');
+  assert.ok(wcagContrast(controlRule, '#000000') >= 3.0, `--rule-control on black (${controlRule})`);
+});
+
+test('no focus rule matches its polarity background and concepts resolve polarity focus dynamically', () => {
+  const sheets = [
+    ['static/station.css', 'dark'],
+    ['static/hero.css', 'dark'],
+    ['static/ether.css', 'dark'],
+    ['concepts/hub.css', 'dark'],
+    ['concepts/birds1/birds1.css', 'flip'],
+  ];
+  for (const [rel, kind] of sheets) {
+    const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+    for (const match of src.matchAll(/([^{}]*:(?:focus-visible|focus)\b[^{}]*)\{([^}]*)\}/g)) {
+      const sel = match[1].trim();
+      const body = match[2];
+      const isFlip = kind === 'flip' || sel.includes('data-polarity="flip"');
+      if (isFlip) {
+        assert.doesNotMatch(body, /outline(?:-color)?\s*:\s*var\(--pink\)/, `${rel} flip focus ring must not be pink: ${sel}`);
+      } else {
+        assert.doesNotMatch(body, /outline\s*:\s*var\(--outline-black\)|outline-color\s*:\s*var\(--black\)/, `${rel} dark focus ring must not be black: ${sel}`);
+      }
+    }
+  }
+  for (const rel of ['concepts/hub.css', 'concepts/birds1/birds1.css']) {
+    const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+    assert.doesNotMatch(src, /outline:\s*var\(--outline-focus\)/, `${rel} must use var(--line-thick) solid var(--focus) so polarity focus resolves dynamically`);
+    assert.match(src, /outline:\s*var\(--line-thick\)\s+solid\s+var\(--focus\)/, rel);
+  }
+});

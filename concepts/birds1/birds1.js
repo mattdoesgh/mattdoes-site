@@ -212,20 +212,34 @@ function colors() {
   return ink;
 }
 
+function announce(text) {
+  const status = $('#status');
+  if (status) status.textContent = text;
+}
+
 function volumeGain() {
   return Number($('#volume').value) / 100;
 }
 
 function ensure() {
   if (audio.ctx) {
-    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+    if (audio.ctx.state === 'suspended') {
+      audio.ctx.resume().catch(() => {
+        if (audio.on) {
+          stop();
+          announce('audio unavailable');
+        }
+      });
+    }
     return audio.ctx;
   }
   const session = navigator.audioSession;
   if (session) {
     try { session.type = 'playback'; } catch { /* older Safari */ }
   }
-  const ctx = new AudioContext();
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) throw new Error('AudioContext unavailable');
+  const ctx = new Ctx();
   const master = ctx.createGain();
   master.gain.value = 0;
   const limiter = ctx.createDynamicsCompressor();
@@ -238,7 +252,12 @@ function ensure() {
   limiter.connect(ctx.destination);
   audio.ctx = ctx;
   audio.master = master;
-  ctx.resume();
+  ctx.resume().catch(() => {
+    if (audio.on) {
+      stop();
+      announce('audio unavailable');
+    }
+  });
   return ctx;
 }
 
@@ -574,7 +593,18 @@ function grain(voice, time, freq, peak, rate, gen) {
 function start() {
   for (const bag of retire) finishRetire(bag);
   retire = [];
-  const ctx = ensure();
+  let ctx;
+  try {
+    ctx = ensure();
+  } catch {
+    silence();
+    const button = $('#play');
+    button.removeAttribute('data-playing');
+    button.setAttribute('aria-label', 'play');
+    announce('audio unavailable');
+    paint();
+    return;
+  }
   const gen = book.arm();
   const t0 = ctx.currentTime + 0.04;
   audio.master.gain.cancelScheduledValues(ctx.currentTime);
@@ -816,20 +846,22 @@ function start() {
   audio.on = true;
   syncSpace();
   const button = $('#play');
-  button.setAttribute('aria-pressed', 'true');
+  button.setAttribute('data-playing', 'true');
   button.setAttribute('aria-label', 'stop');
+  announce('sound playing');
   paint();
 }
 
-function stop() {
+function stop(quiet = false) {
   if (!audio.on && book.stopped) {
     paint();
     return;
   }
   silence();
   const button = $('#play');
-  button.setAttribute('aria-pressed', 'false');
+  button.removeAttribute('data-playing');
   button.setAttribute('aria-label', 'play');
+  if (!quiet) announce('sound stopped');
   paint();
 }
 
@@ -842,7 +874,7 @@ function hide() {
   hidden = true;
   if (raf) cancelAnimationFrame(raf);
   raf = 0;
-  if (audio.on) stop();
+  if (audio.on) stop(true);
 }
 
 function show() {
@@ -1325,15 +1357,53 @@ field.addEventListener('gestureend', (event) => {
   pinching = pointers.size >= 2;
 });
 field.addEventListener('keydown', (event) => {
-  if (event.key === '+' || event.key === '=') setZoom(view.zoom * 1.04);
-  else if (event.key === '-' || event.key === '_') setZoom(view.zoom * 0.96);
-  else return;
+  if (event.key === '+' || event.key === '=') {
+    setZoom(view.zoom * 1.04);
+    announce(`zoom ${Math.round(view.zoom * 100)}%`);
+  } else if (event.key === '-' || event.key === '_') {
+    setZoom(view.zoom * 0.96);
+    announce(`zoom ${Math.round(view.zoom * 100)}%`);
+  } else if (event.key === 'ArrowLeft') {
+    view.yaw -= 0.12;
+    view.yawVel = 0;
+  } else if (event.key === 'ArrowRight') {
+    view.yaw += 0.12;
+    view.yawVel = 0;
+  } else if (event.key === 'ArrowUp') {
+    view.pitch = clamp(view.pitch + 0.1, -PITCH_MAX, PITCH_MAX);
+    view.pitchVel = 0;
+  } else if (event.key === 'ArrowDown') {
+    view.pitch = clamp(view.pitch - 0.1, -PITCH_MAX, PITCH_MAX);
+    view.pitchVel = 0;
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    noteActivity();
+    view.auto = false;
+    const next = view.focus == null ? 0 : (view.focus + 1) % birds.length;
+    applyFocus(next);
+    announce(`solo bird ${next + 1} of ${birds.length}`);
+  } else if (event.key === 'Escape') {
+    noteActivity();
+    view.auto = false;
+    applyFocus(null);
+    announce('solo cleared');
+  } else if (event.key === '0' || event.key === 'Home') {
+    view.yaw = 0;
+    view.pitch = 0;
+    view.yawVel = 0;
+    view.pitchVel = 0;
+    setZoom(1);
+    announce('view reset');
+  } else {
+    return;
+  }
   event.preventDefault();
   paint();
 });
 
 $('#play').addEventListener('click', play);
-$('#volume').addEventListener('input', () => {
+$('#volume').addEventListener('input', (event) => {
+  const slider = event.currentTarget;
+  slider.setAttribute('aria-valuetext', `${slider.value}%`);
   if (!audio.on || !audio.master || !audio.ctx) return;
   audio.master.gain.setTargetAtTime(volumeGain(), audio.ctx.currentTime, 0.03);
 });

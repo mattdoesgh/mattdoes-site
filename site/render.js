@@ -195,6 +195,7 @@ function shell({
   polarity,
   robots,
   main,
+  htmlAttr = '',
   blocking = '',
   extraStyles = [],
   extraScripts = [],
@@ -216,7 +217,7 @@ function shell({
   const polarityAttr = polarity === 'flip' || polarity === 'ether' ? ` data-polarity="${polarity}"` : '';
   const robotsMeta = robots ? `\n    <meta name="robots" content="${esc(robots)}">` : '';
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${htmlAttr}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -232,7 +233,7 @@ function shell({
   </head>
   <body data-root="/"${polarityAttr}>
     <a class="skip-link" href="#main">Skip to content</a>
-    <main id="main">
+    <main id="main" tabindex="-1">
       ${main}
     </main>
     <footer class="site-footer">
@@ -462,7 +463,7 @@ function posterPrefsTag(assets) {
  * @returns {string}
  */
 function posterControls() {
-  return `<span class="poster-controls" role="group" aria-label="poster strip"><button type="button" class="poster-switch" data-posters-toggle aria-pressed="true" aria-controls="feed" aria-label="posters on off"><span class="poster-key">posters\u200B</span><span class="poster-track"><span class="poster-seg poster-on">on\u200B</span><span class="poster-seg poster-off">off</span></span></button><button type="button" class="poster-switch" data-axis-toggle aria-pressed="false" aria-controls="feed" aria-label="layout across down"><span class="poster-key">layout\u200B</span><span class="poster-track"><span class="poster-seg axis-across">across\u200B</span><span class="poster-seg axis-down">down</span></span></button></span>`;
+  return `<span class="poster-controls" role="group" aria-label="poster strip"><button type="button" class="poster-switch" data-posters-toggle aria-pressed="true" aria-controls="feed" aria-label="posters on off: on"><span class="poster-key">posters\u200B</span><span class="poster-track"><span class="poster-seg poster-on">on\u200B</span><span class="poster-seg poster-off">off</span></span></button><button type="button" class="poster-switch" data-axis-toggle aria-pressed="false" aria-controls="feed" aria-label="layout across down: across"><span class="poster-key">layout\u200B</span><span class="poster-track"><span class="poster-seg axis-across">across\u200B</span><span class="poster-seg axis-down">down</span></span></button></span>`;
 }
 
 /**
@@ -518,6 +519,7 @@ export function renderWatch(ctx) {
     current: verb.slug,
     showVerbNav: true,
     robots: '',
+    htmlAttr: ' data-js="off"',
     blocking: posterPrefsTag(ctx.assets),
     extraStyles: ['ether.css'],
     extraScripts: ['ether.js'],
@@ -599,7 +601,11 @@ export function renderNotFound(ctx) {
     current: '',
     showVerbNav: true,
     robots: 'noindex',
-    main: '<h1 class="sign"><a href="/">not found</a></h1>',
+    main: `<h1 class="sign"><a href="/">not found</a></h1>
+      <nav class="not-found-nav" aria-label="verbs">
+        <a href="/">home</a>
+        <a href="/watching/">letterboxd</a>
+      </nav>`,
   });
 }
 

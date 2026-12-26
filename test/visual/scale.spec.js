@@ -115,3 +115,41 @@ test('poster settings stay about half the count', async ({ page }, info) => {
   if (zoomed > 1) problems.push(`watching 200% text scrolls ${zoomed}px`);
   expect(problems).toEqual([]);
 });
+
+test('short landscape birds1 scrolls cleanly and home spell-out wraps without clipping', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one pass sets viewports');
+
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('/unshared/birds1/');
+  await page.evaluate(() => document.fonts.ready);
+  const birds = await page.evaluate(() => {
+    const bodyStyle = getComputedStyle(document.body);
+    const bar = document.querySelector('.bar').getBoundingClientRect();
+    const play = document.querySelector('#play').getBoundingClientRect();
+    return {
+      overflowY: bodyStyle.overflowY,
+      scrollHeight: document.documentElement.scrollHeight,
+      barBottom: bar.bottom,
+      playHeight: play.height,
+    };
+  });
+  expect(birds.overflowY).not.toBe('hidden');
+  expect(birds.scrollHeight).toBeGreaterThanOrEqual(birds.barBottom - 1);
+  expect(birds.playHeight).toBeGreaterThanOrEqual(44);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const input = page.locator('.spell input');
+  await input.fill('unanswered spell test');
+  await input.press('Enter');
+  await expect(page.locator('.spell-out')).not.toBeEmpty();
+  const spellBox = await page.locator('.spell-out').evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    right: el.getBoundingClientRect().right,
+    viewport: document.documentElement.clientWidth,
+  }));
+  expect(spellBox.scrollWidth).toBeLessThanOrEqual(spellBox.clientWidth + 1);
+  expect(spellBox.right).toBeLessThanOrEqual(spellBox.viewport + 1);
+});

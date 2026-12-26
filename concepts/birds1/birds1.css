@@ -46,7 +46,7 @@ body {
 }
 
 :focus-visible {
-  outline: var(--outline-focus);
+  outline: var(--line-thick) solid var(--focus);
   outline-offset: var(--outline-offset);
 }
 
@@ -89,7 +89,7 @@ a {
 
 .skip-link:focus {
   transform: none;
-  outline: var(--outline-black);
+  outline: var(--line-thick) solid var(--focus);
   outline-offset: var(--outline-offset);
 }
 
@@ -99,6 +99,23 @@ main {
   flex-direction: column;
   gap: var(--space-md);
   min-height: 0;
+}
+
+main:focus,
+main:focus-visible {
+  outline: var(--outline-none);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: var(--space-0);
+  margin: var(--space-clip);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: var(--line-none);
 }
 
 .mast {
@@ -126,10 +143,12 @@ main {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The shared focus token resolves on the root, so it stays pink on this
-   pink page. The link uses black so the ring stays visible. */
-.home:focus-visible {
-  outline-color: var(--black);
+.home:hover,
+.home:focus-visible,
+.sign a:hover,
+.sign a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.08em;
 }
 
 .sign,
@@ -206,21 +225,17 @@ main {
   visibility: hidden;
 }
 
-.play[aria-pressed="true"] .label-play {
+.play[data-playing="true"] .label-play {
   visibility: hidden;
 }
 
-.play[aria-pressed="true"] .label-stop {
+.play[data-playing="true"] .label-stop {
   visibility: visible;
 }
 
-.play[aria-pressed="true"] {
+.play[data-playing="true"] {
   background: var(--black);
   color: var(--pink);
-}
-
-.play[aria-pressed="true"]:focus-visible {
-  outline-color: var(--pink);
 }
 
 .slider {
@@ -279,6 +294,67 @@ input[type="range"]::-moz-range-thumb {
   background: var(--black);
   border: var(--line-none);
   border-radius: var(--radius);
+}
+
+@media (max-height: 520px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .stage {
+    min-height: 14rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+  }
+
+  .play {
+    border: var(--line-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .skip-link {
+    border: 2px solid CanvasText;
+  }
+
+  .play {
+    border: 1px solid ButtonText;
+  }
+
+  .play[data-playing="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    background: ButtonText;
+    border: 1px solid ButtonText;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    background: Highlight;
+    border: 2px solid ButtonText;
+  }
+
+  input[type="range"]::-moz-range-track {
+    background: ButtonText;
+    border: 1px solid ButtonText;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    background: Highlight;
+    border: 2px solid ButtonText;
+  }
 }
 
 @media (min-width: 1024px) {

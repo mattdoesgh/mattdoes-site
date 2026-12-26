@@ -150,3 +150,48 @@ test('the ascii glyphs cannot be selected, but the spell input can', () => {
   const ether = fs.readFileSync(path.join(REPO_ROOT, 'static', 'ether.css'), 'utf8');
   assert.match(ether, /\.ether-band \{[^}]*user-select:\s*none;/);
 });
+
+test('printable keys do not hijack focus, Escape clears/blurs spell input, and SR output hides ASCII noise', () => {
+  const html = renderHome({ siteUrl: 'https://mattdoes.online', assets, watches: [], tracks: [] }).replace(/<script[^>]*><\/script>/g, '');
+  const { window } = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
+  const noop = () => {};
+  window.HTMLCanvasElement.prototype.getContext = () => ({
+    setTransform: noop, clearRect: noop, translate: noop, scale: noop, save: noop, restore: noop,
+    beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, fillText: noop,
+    measureText: () => ({ width: 7, actualBoundingBoxAscent: 5 }),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  });
+  window.HTMLCanvasElement.prototype.getBoundingClientRect = () => ({ width: 390, height: 844, top: 0, left: 0, bottom: 844, right: 390 });
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  let clock = 1000;
+  window.performance.now = () => clock;
+  let pending = null;
+  window.requestAnimationFrame = (cb) => { pending = cb; return 1; };
+  window.eval(fs.readFileSync(path.join(REPO_ROOT, 'static', 'hero.js'), 'utf8'));
+  const step = (stamp) => { const cb = pending; pending = null; if (cb) cb(stamp); };
+  step(1100);
+
+  const verb = window.document.querySelector('a.verb');
+  const input = window.document.querySelector('.spell input');
+  verb.focus();
+  verb.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+  assert.equal(window.document.activeElement, verb, 'single character key must not hijack focus from links');
+
+  input.focus();
+  input.value = 'test';
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(input.value, '');
+  assert.notEqual(window.document.activeElement, input);
+
+  clock += 3000;
+  input.value = 'online';
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  for (let k = 1; k <= 60; k += 1) step(clock + k * 40);
+  const out = window.document.querySelector('.spell-out');
+  const spoken = [...out.childNodes]
+    .filter((n) => n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true')
+    .map((n) => n.textContent)
+    .join('');
+  assert.ok(spoken.length > 0, 'spell output has spoken text');
+  assert.doesNotMatch(spoken, /[✗✓~{}<-]/, `SR text must not include decorative ASCII noise: ${spoken}`);
+});

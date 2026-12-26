@@ -48,7 +48,7 @@ body {
 }
 
 :focus-visible {
-  outline: var(--outline-focus);
+  outline: var(--line-thick) solid var(--focus);
   outline-offset: var(--outline-offset);
 }
 
@@ -76,8 +76,22 @@ a {
 
 .skip-link:focus {
   transform: none;
-  outline: var(--outline-black);
+  outline: var(--line-thick) solid var(--focus);
   outline-offset: var(--outline-offset);
+}
+
+.album-charts {
+  position: relative;
+}
+
+.skip-tracks {
+  left: var(--space-0);
+  clip-path: inset(50%);
+  transform: none;
+}
+
+.skip-tracks:focus {
+  clip-path: none;
 }
 
 main {
@@ -86,6 +100,11 @@ main {
   flex-direction: column;
   gap: var(--space-md);
   min-height: 0;
+}
+
+main:focus,
+main:focus-visible {
+  outline: var(--outline-none);
 }
 
 .sign,
@@ -102,13 +121,19 @@ main {
      chart out from under that hit area. */
   padding-bottom: 0.4em;
   font-size: var(--type-sign);
-  line-height: 0.9;
+  line-height: 1.1;
   overflow-wrap: break-word;
   color: var(--ink);
 }
 
 .sign a {
   color: inherit;
+}
+
+.sign a:hover,
+.sign a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.08em;
 }
 
 /* Listening chart. Five columns, square covers, no caption. */
@@ -128,6 +153,24 @@ main {
   text-decoration: none;
   background: var(--black);
   -webkit-tap-highlight-color: transparent;
+}
+
+.album-tile:focus-visible {
+  z-index: 2;
+  outline: var(--line-thick) solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px var(--black);
+}
+
+@media (hover: hover) {
+  .album-tile:hover {
+    z-index: 1;
+    box-shadow: inset 0 0 0 2px var(--violet);
+  }
+
+  .album-tile:hover img {
+    filter: brightness(1.08);
+  }
 }
 
 .album-tile picture {
@@ -295,7 +338,6 @@ main {
 .verb:focus-visible {
   background: var(--black);
   color: var(--pink);
-  outline-color: var(--pink);
 }
 
 @media (hover: none) and (max-width: 1023px) {
@@ -392,6 +434,9 @@ main {
   font-family: var(--mono);
   font-size: var(--type-ether);
   cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-mask-image: linear-gradient(to bottom, var(--black) 55%, transparent);
   mask-image: linear-gradient(to bottom, var(--black) 55%, transparent);
@@ -403,6 +448,10 @@ body[data-polarity="ether"] .sign {
 
 body[data-polarity="ether"] .album-tile {
   box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+body[data-polarity="ether"] .album-tile:focus-visible {
+  box-shadow: inset 0 0 0 6px var(--black);
 }
 
 body[data-polarity="ether"] .tracks .what,
@@ -449,7 +498,6 @@ body[data-polarity="ether"] .verb:focus-visible,
 body[data-polarity="ether"] .verb:active {
   background: var(--mint);
   color: var(--black);
-  outline-color: var(--black);
 }
 
 /* A cover or a title that ether.js has not shown yet. It waits blurred and
@@ -461,6 +509,13 @@ body[data-polarity="ether"] .verb:active {
   transform: translateY(0.5em);
 }
 
+.ether-veil:focus,
+.ether-veil:focus-within {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
 .ether-rise {
   transition: opacity 0.9s ease-out, filter 0.9s ease-out, transform 0.9s ease-out;
   transition-delay: var(--rise-delay, 0s);
@@ -469,6 +524,43 @@ body[data-polarity="ether"] .verb:active {
 body[data-polarity="ether"] .skip-link {
   background: var(--mint);
   color: var(--black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ether-veil {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+
+  .ether-rise {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  a:not(.album-tile) {
+    text-decoration: underline;
+    text-underline-offset: 0.12em;
+  }
+
+  body[data-polarity="ether"] .album-tile {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+}
+
+@media (forced-colors: active) {
+  .ether-band {
+    display: none;
+  }
+
+  .skip-link {
+    border: 2px solid CanvasText;
+  }
+
+  .album-tile:focus-visible {
+    outline: 3px solid Highlight;
+  }
 }
 
 @media (min-width: 1024px) {
