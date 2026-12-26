@@ -906,9 +906,10 @@
     /* A phone's browser bar fires resize while the page is pulled or
        scrolled, often with the hero's box unchanged. Relaying out then
        clears the canvas and drops the word stars, which flickers, so it
-       waits a frame and only runs when the box or density really moved. */
+       waits a frame and only runs when the box or density really moved.
+       Large text can also grow the hero with no window resize. */
     var sized = 0;
-    window.addEventListener('resize', function () {
+    function resized() {
       if (sized) return;
       sized = window.requestAnimationFrame(function () {
         sized = 0;
@@ -918,7 +919,9 @@
         layout();
         if (still.matches) stillFrame();
       });
-    }, { passive: true });
+    }
+    window.addEventListener('resize', resized);
+    if (window.ResizeObserver) new ResizeObserver(resized).observe(canvas);
     if (typeof still.addEventListener === 'function') still.addEventListener('change', sync);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {

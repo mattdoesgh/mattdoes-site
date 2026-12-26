@@ -153,3 +153,32 @@ test('short landscape birds1 scrolls cleanly and home spell-out wraps without cl
   expect(spellBox.scrollWidth).toBeLessThanOrEqual(spellBox.clientWidth + 1);
   expect(spellBox.right).toBeLessThanOrEqual(spellBox.viewport + 1);
 });
+
+test('large text grows the home hero instead of clipping the first verb', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one pass sets viewports');
+  for (const [width, height, title] of [[320, 568, ''], [390, 844, ''], [320, 568, 'A Film With a Very Long Name, Told in Several Parts']]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+    await page.evaluate(() => document.fonts.ready);
+    if (title) await page.locator('.preview a').first().evaluate((el, text) => { el.textContent = text; }, title);
+    const input = page.locator('.spell input');
+    await input.fill('constellation');
+    await input.press('Enter');
+    await expect(page.locator('.spell-out')).not.toBeEmpty();
+    await expect.poll(() => page.evaluate(() => {
+      const canvas = document.querySelector('.hero-water');
+      return Math.abs(canvas.height - Math.round(canvas.getBoundingClientRect().height * Math.min(window.devicePixelRatio, 2)));
+    }), 'the canvas is redrawn at the new height').toBeLessThanOrEqual(2);
+    const box = await page.evaluate(() => {
+      const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return { pinTop: r('.hero-pin').top, pinBottom: r('.hero-pin').bottom, heroBottom: r('.hero').bottom, promptTop: r('.hero-prompt').top, promptBottom: r('.hero-prompt').bottom, verbTop: r('.hero .verb').top, footerTop: r('.site-footer').top };
+    });
+    const at = `${width}x${height} ${title}`;
+    expect(box.promptTop, at).toBeGreaterThanOrEqual(box.pinTop - 0.5);
+    expect(box.verbTop, at).toBeGreaterThanOrEqual(box.pinTop);
+    expect(Math.abs(box.promptBottom - box.pinBottom), at).toBeLessThan(1);
+    expect(Math.abs(box.heroBottom - box.pinBottom), at).toBeLessThan(1);
+    expect(box.footerTop, at).toBeGreaterThanOrEqual(box.heroBottom - 0.5);
+  }
+});

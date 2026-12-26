@@ -961,6 +961,10 @@ html[data-posters="off"] .axis-across {
   object-fit: cover;
 }
 
+.scene.is-no-still .scene-still {
+  display: none;
+}
+
 .scene.is-review .scene-title {
   font-size: var(--type-contact);
 }
@@ -1321,6 +1325,10 @@ body[data-polarity="flip"] .socials a:focus-visible {
     height: 100%;
   }
 
+  .scene.is-review.is-no-still .scene-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .scene.is-review .scene-still {
     height: auto;
     min-height: var(--space-0);
@@ -1496,10 +1504,15 @@ html[data-js="off"] .film {
   width: 100%;
 }
 
-html[data-js="off"] .film-open {
+html[data-js="off"] .film .film-open {
+  display: flex;
   flex-direction: row;
   align-items: center;
   min-height: var(--hit-setting);
+}
+
+html[data-js="off"] .film .name {
+  font-size: var(--type-list);
 }
 
 .pull-hint {

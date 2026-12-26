@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { wcagContrast } from 'culori';
+import { loadTokens, violationsInCss } from '../lib/design-tokens.js';
 
 const css = fs.readFileSync(path.join(process.cwd(), 'static', 'station.css'), 'utf8');
 const tokens = fs.readFileSync(path.join(process.cwd(), 'site', 'tokens.css'), 'utf8');
@@ -129,4 +130,13 @@ test('no focus rule matches its polarity background and concepts resolve polarit
     assert.doesNotMatch(src, /outline:\s*var\(--outline-focus\)/, `${rel} must use var(--line-thick) solid var(--focus) so polarity focus resolves dynamically`);
     assert.match(src, /outline:\s*var\(--line-thick\)\s+solid\s+var\(--focus\)/, rel);
   }
+});
+
+test('concept sheets take colors, fonts, and sizes from the tokens', () => {
+  const known = loadTokens();
+  for (const rel of ['concepts/hub.css', 'concepts/birds1/birds1.css']) {
+    const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
+    assert.deepEqual(violationsInCss(src, rel, known), [], rel);
+  }
+  assert.notDeepEqual(violationsInCss('a { color: #123456; }', 'probe.css', known), [], 'the check still catches a raw color');
 });

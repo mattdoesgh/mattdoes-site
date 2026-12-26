@@ -457,13 +457,13 @@ function posterPrefsTag(assets) {
 /**
  * Posters on or off, and the strip's direction. Both words of each switch
  * are visible. A zero-width space separates those words so the accessible
- * name can contain them in order. aria-pressed is the state. Defaults match
- * the server HTML: posters on, across.
+ * name can contain them in order. The name ends with the current state, so
+ * there is no aria-pressed. Defaults match the server HTML: posters on, across.
  *
  * @returns {string}
  */
 function posterControls() {
-  return `<span class="poster-controls" role="group" aria-label="poster strip"><button type="button" class="poster-switch" data-posters-toggle aria-pressed="true" aria-controls="feed" aria-label="posters on off: on"><span class="poster-key">posters\u200B</span><span class="poster-track"><span class="poster-seg poster-on">on\u200B</span><span class="poster-seg poster-off">off</span></span></button><button type="button" class="poster-switch" data-axis-toggle aria-pressed="false" aria-controls="feed" aria-label="layout across down: across"><span class="poster-key">layout\u200B</span><span class="poster-track"><span class="poster-seg axis-across">across\u200B</span><span class="poster-seg axis-down">down</span></span></button></span>`;
+  return `<span class="poster-controls" role="group" aria-label="poster strip"><button type="button" class="poster-switch" data-posters-toggle aria-controls="feed" aria-label="posters on off: on"><span class="poster-key">posters\u200B</span><span class="poster-track"><span class="poster-seg poster-on">on\u200B</span><span class="poster-seg poster-off">off</span></span></button><button type="button" class="poster-switch" data-axis-toggle aria-controls="feed" aria-label="layout across down: across"><span class="poster-key">layout\u200B</span><span class="poster-track"><span class="poster-seg axis-across">across\u200B</span><span class="poster-seg axis-down">down</span></span></button></span>`;
 }
 
 /**

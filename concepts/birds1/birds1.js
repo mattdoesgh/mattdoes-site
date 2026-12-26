@@ -226,7 +226,7 @@ function ensure() {
     if (audio.ctx.state === 'suspended') {
       audio.ctx.resume().catch(() => {
         if (audio.on) {
-          stop();
+          stop(true);
           announce('audio unavailable');
         }
       });
@@ -254,7 +254,7 @@ function ensure() {
   audio.master = master;
   ctx.resume().catch(() => {
     if (audio.on) {
-      stop();
+      stop(true);
       announce('audio unavailable');
     }
   });
@@ -1357,6 +1357,7 @@ field.addEventListener('gestureend', (event) => {
   pinching = pointers.size >= 2;
 });
 field.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === '+' || event.key === '=') {
     setZoom(view.zoom * 1.04);
     announce(`zoom ${Math.round(view.zoom * 100)}%`);

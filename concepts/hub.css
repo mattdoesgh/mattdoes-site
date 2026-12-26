@@ -155,22 +155,25 @@ main:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-.album-tile:focus-visible {
-  z-index: 2;
-  outline: var(--line-thick) solid var(--focus);
-  outline-offset: -3px;
-  box-shadow: inset 0 0 0 6px var(--black);
-}
-
+/* An outline paints over the cover. An inset shadow would sit behind it.
+   Focus comes second, so it wins on a tile that is also hovered. */
 @media (hover: hover) {
   .album-tile:hover {
     z-index: 1;
-    box-shadow: inset 0 0 0 2px var(--violet);
+    outline: 2px solid var(--violet);
+    outline-offset: -2px;
   }
 
   .album-tile:hover img {
     filter: brightness(1.08);
   }
+}
+
+.album-tile:focus-visible {
+  z-index: 2;
+  outline: var(--line-thick) solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px var(--black);
 }
 
 .album-tile picture {
@@ -189,6 +192,11 @@ main:focus-visible {
   list-style: none;
   margin: var(--space-tracks);
   padding: var(--space-0);
+}
+
+.tracks:focus,
+.tracks:focus-visible {
+  outline: var(--outline-none);
 }
 
 .tracks li {

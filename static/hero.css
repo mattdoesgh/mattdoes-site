@@ -10,7 +10,9 @@
    callout, no tap flash. The spell input still takes text. */
 .hero {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -21,9 +23,14 @@
   margin-left: calc(-1 * var(--space-page-left));
 }
 
+/* The prompt is in flow, so large text makes the hero taller instead of
+   pushing the first verb out of the clip. */
 .hero-pin {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: clip;
   background: var(--black);
 }
@@ -114,10 +121,7 @@
 
 /* The prompt. The verb rows are terminal lines here, not the big menu. */
 .hero-prompt {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   padding: var(--space-section) var(--space-page-right) var(--space-md) var(--space-page-left);
   background: var(--veil);
   color: var(--bone);
@@ -381,6 +385,15 @@ body:has(.hero) .site-footer {
 
   .hero[data-drawn] .hero-word {
     color: CanvasText;
+  }
+
+  .hero-above {
+    clip-path: none;
+  }
+
+  .hero-below,
+  .hero-pin::after {
+    display: none;
   }
 
   .hero .spell:has(input:focus-visible) {

@@ -315,9 +315,9 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
   const posters = page.locator('[data-posters-toggle]');
   const axis = page.locator('[data-axis-toggle]');
   const feed = page.locator('#feed');
-  await expect(posters).toHaveAttribute('aria-pressed', 'true');
+  await expect(posters).not.toHaveAttribute('aria-pressed');
   await expect(posters).toHaveAttribute('aria-label', 'posters on off: on');
-  await expect(axis).toHaveAttribute('aria-pressed', 'false');
+  await expect(axis).not.toHaveAttribute('aria-pressed');
   await expect(axis).toHaveAttribute('aria-label', 'layout across down: across');
   await expect(page.locator('.poster-on')).toBeVisible();
   await expect(page.locator('.poster-off')).toBeVisible();
@@ -392,7 +392,7 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
   const postersWidth = places.posters.w;
   const axisWidth = places.axis.w;
   await posters.click();
-  await expect(posters).toHaveAttribute('aria-pressed', 'false');
+  await expect(posters).not.toHaveAttribute('aria-pressed');
   await expect(posters).toHaveAttribute('aria-label', 'posters on off: off');
   await expect(page.locator('.layout-live')).toHaveText('posters off, layout down');
   await expect(page.locator('.poster-on')).toBeVisible();
@@ -403,7 +403,7 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
   expect(onFill).not.toBe(offFill);
   await expect(feed).toBeVisible();
   await expect(axis).toHaveAttribute('aria-disabled', 'true');
-  await expect(axis).toHaveAttribute('aria-pressed', 'true');
+  await expect(axis).not.toHaveAttribute('aria-pressed');
   await expect(axis).toHaveAttribute('aria-label', 'layout across down: down');
   const listed = await feed.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -434,12 +434,12 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
 
   await posters.click();
   await expect(axis).not.toHaveAttribute('aria-disabled');
-  await expect(axis).toHaveAttribute('aria-pressed', 'false');
+  await expect(axis).not.toHaveAttribute('aria-pressed');
   await expect(axis).toHaveAttribute('aria-label', 'layout across down: across');
   await expect(feed).toBeVisible();
 
   await axis.click();
-  await expect(axis).toHaveAttribute('aria-pressed', 'true');
+  await expect(axis).not.toHaveAttribute('aria-pressed');
   await expect(axis).toHaveAttribute('aria-label', 'layout across down: down');
   await expect(page.locator('.axis-down')).toBeVisible();
   await expect(page.locator('.axis-across')).toBeVisible();
@@ -450,7 +450,7 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
   const axisDownWidth = await axis.evaluate((el) => el.getBoundingClientRect().width);
   expect(Math.abs(axisDownWidth - axisWidth)).toBeLessThan(1);
   await expect(page.locator('html')).toHaveAttribute('data-poster-axis', 'down');
-  await expect(posters).toHaveAttribute('aria-pressed', 'true');
+  await expect(posters).toHaveAttribute('aria-label', 'posters on off: on');
   await expect(feed).toBeVisible();
   const stacked = await feed.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -524,8 +524,8 @@ test('poster toggles persist and turn the strip', async ({ page }, info) => {
 
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-label', 'posters on off: on');
+  await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-label', 'layout across down: down');
   await expect(page.locator('#feed')).toBeVisible();
   const restored = await page.locator('#feed').evaluate((el) => getComputedStyle(el).flexDirection);
   expect(restored).toBe('column');
@@ -549,7 +549,6 @@ test('posters off keeps the header and comes back', async ({ page }) => {
   });
   await page.reload();
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-label', 'posters on off: off');
   await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-label', 'layout across down: down');
@@ -621,7 +620,7 @@ test('posters off keeps the header and comes back', async ({ page }) => {
 
   await page.locator('[data-posters-toggle]').click();
   await expect(page.locator('#feed')).toBeVisible();
-  await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-posters-toggle]')).toHaveAttribute('aria-label', 'posters on off: on');
   await expect(page.locator('[data-axis-toggle]')).toHaveAttribute('aria-label', 'layout across down: across');
   await expect(page.locator('.film-open img').first()).toHaveAttribute('src', /posters\/visual-/);
 });
@@ -736,6 +735,18 @@ test('birds1 supports full keyboard control and non-contradictory play ARIA', as
   await page.keyboard.press('Escape');
   await expect(field).toHaveAttribute('data-solo', '');
   await expect(page.locator('#status')).toContainText('solo cleared');
+  const held = await field.evaluate((el) => {
+    const press = (key, mod) => el.dispatchEvent(new KeyboardEvent('keydown', { key, [mod]: true, bubbles: true, cancelable: true }));
+    const stolen = [];
+    for (const mod of ['ctrlKey', 'metaKey', 'altKey']) {
+      for (const key of ['+', '=', '-', '0', 'Home', 'ArrowLeft', 'ArrowRight', 'Enter']) {
+        if (!press(key, mod)) stolen.push(`${mod} ${key}`);
+      }
+    }
+    return { stolen, solo: el.dataset.solo };
+  });
+  expect(held, 'browser zoom and back stay with the browser').toEqual({ stolen: [], solo: '' });
+  await expect(page.locator('#status')).toContainText('solo cleared');
   await page.keyboard.press('0');
   await expect(page.locator('#status')).toContainText('view reset');
 
@@ -803,6 +814,90 @@ test('home avoids keystroke hijack, supports Escape, and watching handles no-JS,
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#scene-title')).toHaveText('Heat');
   await expect(page.locator('#scene-link')).toHaveAttribute('aria-label', 'Heat on letterboxd');
+  const stolen = await page.locator('#scene').evaluate((el) => ['ctrlKey', 'metaKey', 'altKey', 'shiftKey']
+    .filter((mod) => !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', [mod]: true, bubbles: true, cancelable: true }))));
+  expect(stolen).toEqual([]);
+  await expect(page.locator('#scene-title')).toHaveText('Heat');
+});
+
+test('a review with no poster gives its space to the words, and stepping starts at the top', async ({ page }, info) => {
+  await page.goto('/watching/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const films = [...document.querySelectorAll('.film-open')];
+    films[1].setAttribute('data-review', 'A long sit. '.repeat(400));
+    films[2].setAttribute('data-review', 'Short. '.repeat(400));
+    films[1].removeAttribute('data-full');
+    films[2].removeAttribute('data-full');
+  });
+  await page.locator('.film-open').nth(1).click();
+  await expect(page.locator('#scene')).toHaveClass(/is-review/);
+  await expect(page.locator('#scene')).toHaveClass(/is-no-still/);
+  await expect(page.locator('.scene-still')).toBeHidden();
+  const box = await page.evaluate(() => {
+    const panel = document.querySelector('.scene-panel').getBoundingClientRect();
+    const copy = document.querySelector('.scene-copy').getBoundingClientRect();
+    return { top: copy.top - panel.top, width: copy.width / panel.width };
+  });
+  expect(box.top).toBeLessThan(2);
+  expect(box.width).toBeGreaterThan(0.95);
+
+  const scroller = page.locator(info.project.name === 'desktop' ? '.scene-copy' : '.scene-panel');
+  expect(await scroller.evaluate((el) => { el.scrollTop = 300; return el.scrollTop; })).toBe(300);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#scene-review')).toContainText('Short.');
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test('a late poster error from the last film leaves the current one alone', async ({ page }) => {
+  await page.goto('/watching/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('a.film-open', { hasText: 'The Insider' }).click();
+  await page.evaluate(() => { window.lastStill = document.querySelector('#scene-img'); });
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#scene-title')).not.toHaveText('The Insider');
+  await page.evaluate(() => {
+    window.lastStill.removeAttribute('src');
+    window.lastStill.dispatchEvent(new Event('error'));
+    window.lastStill.dispatchEvent(new Event('error'));
+  });
+  await expect(page.locator('#scene')).not.toHaveClass(/is-no-still/);
+});
+
+test('unshared: the skip link focuses the tracklist and a hovered cover shows its frame', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard and hover');
+  await page.goto('/unshared/');
+  await page.evaluate(() => document.fonts.ready);
+  await page.locator('.skip-tracks').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#tracks')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.tracks a').first()).toBeFocused();
+
+  const tile = page.locator('.album-tile').nth(1);
+  const frame = () => tile.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor} ${style.outlineOffset}`;
+  });
+  await tile.hover();
+  expect(await frame()).toBe('2px solid rgb(169, 155, 255) -2px');
+  await page.keyboard.press('Shift+Tab');
+  await tile.focus();
+  expect(await frame()).toBe('3px solid rgb(169, 155, 255) -3px');
+});
+
+test('no-JS watching rows match from the first film on', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the wide first row');
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto('/watching/');
+  const rows = await page.locator('.film-open').evaluateAll((els) => els.map((el) => {
+    const name = getComputedStyle(el.querySelector('.name'));
+    return `${getComputedStyle(el).display} ${getComputedStyle(el).alignItems} ${name.fontSize}`;
+  }));
+  expect(rows.length).toBeGreaterThan(1);
+  expect(new Set(rows).size, rows.join(' | ')).toBe(1);
+  await context.close();
 });
 
 test('forced-colors mode keeps active poster toggles and home wordmark readable', async ({ page }, info) => {
@@ -814,6 +909,9 @@ test('forced-colors mode keeps active poster toggles and home wordmark readable'
   await expect(page.locator('.hero-water')).toBeHidden();
   const wordColor = await page.locator('.hero-word').evaluate((el) => getComputedStyle(el).color);
   expect(wordColor).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.locator('.hero')).toHaveAttribute('data-drawn');
+  expect(await page.locator('.hero-above').evaluate((el) => getComputedStyle(el).clipPath)).toBe('none');
+  await expect(page.locator('.hero-below')).toBeHidden();
 
   await page.goto('/watching/');
   await page.evaluate(() => document.fonts.ready);

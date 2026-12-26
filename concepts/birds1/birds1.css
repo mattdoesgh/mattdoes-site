@@ -296,7 +296,7 @@ input[type="range"]::-moz-range-thumb {
   border-radius: var(--radius);
 }
 
-@media (max-height: 520px) {
+@media (max-height: 32.5em) {
   body {
     height: auto;
     min-height: 100vh;

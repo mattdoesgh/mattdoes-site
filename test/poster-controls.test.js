@@ -54,8 +54,8 @@ test('watching renders posters on and across, and other pages do not', () => {
   assert.equal(axis?.tagName, 'BUTTON');
   assert.equal(posters.getAttribute('type'), 'button');
   assert.equal(axis.getAttribute('type'), 'button');
-  assert.equal(posters.getAttribute('aria-pressed'), 'true');
-  assert.equal(axis.getAttribute('aria-pressed'), 'false');
+  assert.equal(posters.hasAttribute('aria-pressed'), false, 'the label carries the state, so aria-pressed would contradict it');
+  assert.equal(axis.hasAttribute('aria-pressed'), false, 'the label carries the state, so aria-pressed would contradict it');
   assert.equal(posters.getAttribute('aria-label'), 'posters on off: on');
   assert.equal(axis.getAttribute('aria-label'), 'layout across down: across');
   assert.equal(posters.getAttribute('aria-controls'), 'feed');
@@ -100,7 +100,7 @@ test('watching renders posters on and across, and other pages do not', () => {
   assert.equal(home.includes('data-posters-toggle'), false);
 });
 
-test('the toggles change state, persist, and restore aria-pressed', async () => {
+test('the toggles change state, persist, and restore the label', async () => {
   const live = domWith();
   const root = live.window.document.documentElement;
   const posters = live.window.document.querySelector('[data-posters-toggle]');
@@ -109,9 +109,7 @@ test('the toggles change state, persist, and restore aria-pressed', async () => 
   assert.equal(root.hasAttribute('data-poster-axis'), false);
 
   posters.click();
-  assert.equal(posters.getAttribute('aria-pressed'), 'false');
   assert.equal(posters.getAttribute('aria-label'), 'posters on off: off');
-  assert.equal(axis.getAttribute('aria-pressed'), 'true');
   assert.equal(axis.getAttribute('aria-label'), 'layout across down: down');
   assert.equal(axis.getAttribute('aria-disabled'), 'true');
   assert.equal(live.window.document.querySelector('.layout-live').textContent, 'posters off, layout down');
@@ -121,15 +119,16 @@ test('the toggles change state, persist, and restore aria-pressed', async () => 
   assert.equal(live.window.localStorage.getItem('mattdoes-poster-axis'), 'across');
 
   axis.click();
-  assert.equal(axis.getAttribute('aria-pressed'), 'true');
+  assert.equal(axis.getAttribute('aria-label'), 'layout across down: down');
   assert.equal(axis.getAttribute('aria-disabled'), 'true');
+  assert.equal(posters.hasAttribute('aria-pressed'), false);
+  assert.equal(axis.hasAttribute('aria-pressed'), false);
   assert.equal(root.hasAttribute('data-poster-axis'), false);
   assert.equal(live.window.localStorage.getItem('mattdoes-poster-axis'), 'across');
   assert.equal(root.getAttribute('data-posters'), 'off');
 
   posters.click();
-  assert.equal(posters.getAttribute('aria-pressed'), 'true');
-  assert.equal(axis.getAttribute('aria-pressed'), 'false');
+  assert.equal(posters.getAttribute('aria-label'), 'posters on off: on');
   assert.equal(axis.getAttribute('aria-label'), 'layout across down: across');
   assert.equal(live.window.document.querySelector('.layout-live').textContent, 'posters on, layout across');
   assert.equal(axis.hasAttribute('aria-disabled'), false);
@@ -139,7 +138,7 @@ test('the toggles change state, persist, and restore aria-pressed', async () => 
   assert.equal(live.window.localStorage.getItem('mattdoes-poster-axis'), 'across');
 
   axis.click();
-  assert.equal(axis.getAttribute('aria-pressed'), 'true');
+  assert.equal(axis.getAttribute('aria-label'), 'layout across down: down');
   assert.equal(root.getAttribute('data-poster-axis'), 'down');
   assert.equal(live.window.localStorage.getItem('mattdoes-poster-axis'), 'down');
   posters.click();
@@ -150,8 +149,8 @@ test('the toggles change state, persist, and restore aria-pressed', async () => 
   assert.equal(live.window.localStorage.getItem('mattdoes-poster-axis'), 'down');
   posters.click();
   axis.click();
-  assert.equal(posters.getAttribute('aria-pressed'), 'true');
-  assert.equal(axis.getAttribute('aria-pressed'), 'false');
+  assert.equal(posters.getAttribute('aria-label'), 'posters on off: on');
+  assert.equal(axis.getAttribute('aria-label'), 'layout across down: across');
   assert.equal(root.hasAttribute('data-posters'), false);
   assert.equal(root.hasAttribute('data-poster-axis'), false);
   assert.equal(live.window.localStorage.getItem('mattdoes-posters'), 'on');
@@ -160,16 +159,14 @@ test('the toggles change state, persist, and restore aria-pressed', async () => 
   const stored = domWith({ 'mattdoes-posters': 'off', 'mattdoes-poster-axis': 'down' });
   assert.equal(stored.window.document.documentElement.getAttribute('data-posters'), 'off');
   assert.equal(stored.window.document.documentElement.getAttribute('data-poster-axis'), 'down');
-  assert.equal(stored.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-pressed'), 'false');
   assert.equal(stored.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-label'), 'posters on off: off');
-  assert.equal(stored.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-pressed'), 'true');
   assert.equal(stored.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-label'), 'layout across down: down');
 
   const junk = domWith({ 'mattdoes-posters': 'maybe', 'mattdoes-poster-axis': 'up' });
   assert.equal(junk.window.document.documentElement.hasAttribute('data-posters'), false);
   assert.equal(junk.window.document.documentElement.hasAttribute('data-poster-axis'), false);
-  assert.equal(junk.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-pressed'), 'true');
-  assert.equal(junk.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-pressed'), 'false');
+  assert.equal(junk.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-label'), 'posters on off: on');
+  assert.equal(junk.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-label'), 'layout across down: across');
   assert.equal(junk.window.localStorage.getItem('mattdoes-posters'), null);
   assert.equal(junk.window.localStorage.getItem('mattdoes-poster-axis'), null);
   assert.equal(junk.window.document.querySelector('.watch-head'), junk.window.document.querySelector('.poster-controls').parentElement);
@@ -191,14 +188,14 @@ test('a stored choice is on the document before the buttons are parsed', async (
 
   dom.window.document.body.innerHTML = buttons();
   await new Promise((resolve) => { setTimeout(resolve, 0); });
-  assert.equal(dom.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-pressed'), 'false');
-  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-pressed'), 'true');
+  assert.equal(dom.window.document.querySelector('[data-posters-toggle]').getAttribute('aria-label'), 'posters on off: off');
+  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-label'), 'layout across down: down');
 
   dom.window.document.querySelector('[data-axis-toggle]').click();
   assert.equal(root.getAttribute('data-poster-axis'), 'down');
   assert.equal(dom.window.localStorage.getItem('mattdoes-poster-axis'), 'down');
   assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-disabled'), 'true');
-  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-pressed'), 'true');
+  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-label'), 'layout across down: down');
 
   dom.window.document.querySelector('[data-posters-toggle]').click();
   assert.equal(root.hasAttribute('data-posters'), false);
@@ -206,7 +203,7 @@ test('a stored choice is on the document before the buttons are parsed', async (
   dom.window.document.querySelector('[data-axis-toggle]').click();
   assert.equal(root.hasAttribute('data-poster-axis'), false);
   assert.equal(dom.window.localStorage.getItem('mattdoes-poster-axis'), 'across');
-  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-pressed'), 'false');
+  assert.equal(dom.window.document.querySelector('[data-axis-toggle]').getAttribute('aria-label'), 'layout across down: across');
 });
 
 test('posters off is a text list and down still stacks the posters', () => {

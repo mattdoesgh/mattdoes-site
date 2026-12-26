@@ -102,7 +102,10 @@
 
     function sceneImg(url, width, height, fallback) {
       var prev = byId('scene-img');
-      if (prev) prev.remove();
+      if (prev) {
+        prev.onerror = null;
+        prev.remove();
+      }
       if (!url) return;
       var img = d.createElement('img');
       img.id = 'scene-img';
@@ -177,6 +180,9 @@
       dialog.hidden = false;
       if (!dialog.open) dialog.showModal();
       else closeBtn.focus();
+      /* A phone scrolls the panel, a wide window the copy. A closed dialog
+         has no scroll box, so this waits until it is open. */
+      titleEl.parentNode.scrollTop = dialog.querySelector('.scene-panel').scrollTop = 0;
       if (push) history.pushState({ scene: currentId }, '');
     }
 
@@ -222,7 +228,7 @@
 
     listen(dialog, 'keydown', function (event) {
       var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
+      if (!step || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var openers = feed.querySelectorAll('.film-open');
       for (var i = 0; i < openers.length; i += 1) {
         if (openers[i] === restoreEl) {

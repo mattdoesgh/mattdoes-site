@@ -140,12 +140,10 @@
     var postersBtn = qs('[data-posters-toggle]');
     var axisBtn = qs('[data-axis-toggle]');
     if (postersBtn) {
-      sa(postersBtn, 'aria-pressed', state.posters === 'on' ? 'true' : 'false');
       sa(postersBtn, 'aria-label', 'posters on off: ' + state.posters);
     }
     if (axisBtn) {
       var shown = state.posters === 'off' ? 'down' : state.axis;
-      sa(axisBtn, 'aria-pressed', shown === 'down' ? 'true' : 'false');
       sa(axisBtn, 'aria-label', 'layout across down: ' + shown);
       toggleAttr(axisBtn, 'aria-disabled', state.posters === 'off' ? 'true' : '');
     }
